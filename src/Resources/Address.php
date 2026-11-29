@@ -24,7 +24,7 @@ final class Address extends ApiResource
         public readonly ?string $city,
         /** The postal code. */
         public readonly ?string $postalCode,
-        /** The state, county or region. */
+        /** The state, county or region, as a code such as "TX" where the country's list knows it. */
         public readonly ?string $state,
         /** The country, as an ISO 3166 two-letter code. */
         public readonly ?string $country,

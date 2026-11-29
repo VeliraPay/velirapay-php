@@ -72,6 +72,8 @@ final class PaymentLink extends ApiResource
         public readonly ?DateTimeImmutable $createdAt,
         /** When the link was last changed. */
         public readonly ?DateTimeImmutable $updatedAt,
+        /** Whether the checkout asks for the customer's billing details: their business name, tax or VAT number and billing address. */
+        public readonly bool $collectBillingDetails = false,
     ) {
         parent::__construct($attributes);
     }
@@ -120,6 +122,7 @@ final class PaymentLink extends ApiResource
             checkoutUrl: self::string($data, 'checkout_url'),
             createdAt: self::date($data, 'created_at'),
             updatedAt: self::date($data, 'updated_at'),
+            collectBillingDetails: self::bool($data, 'collect_billing_details'),
         );
     }
 

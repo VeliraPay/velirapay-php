@@ -109,6 +109,26 @@ final class PaymentLinkServiceTest extends TestCase
         $this->assertSame([['label' => 'Message', 'type' => 'text', 'required' => false, 'placeholder' => null, 'help' => null, 'options' => null, 'min' => null, 'max' => null, 'pattern' => null, 'pattern_hint' => null]], $link->customFields);
     }
 
+    public function test_a_payment_link_is_created_and_updated_with_collect_billing_details(): void
+    {
+        $this->http->json(['data' => self::fixture('payment_link')], 201)->json(['data' => self::fixture('payment_link')]);
+
+        $this->client()->paymentLinks->create(['title' => 'Tip jar', 'pricing_type' => 'open', 'currency' => 'USD', 'collect_billing_details' => true]);
+        $this->assertTrue(self::body($this->http->lastRequest())['collect_billing_details']);
+
+        $this->client()->paymentLinks->update('p4n8r2t6y1ua', ['collect_billing_details' => false]);
+        $this->assertFalse(self::body($this->http->lastRequest())['collect_billing_details']);
+    }
+
+    public function test_a_payment_link_from_before_billing_details_reads_them_as_off(): void
+    {
+        $data = self::fixture('payment_link');
+        unset($data['collect_billing_details']);
+        $this->http->json(['data' => $data]);
+
+        $this->assertFalse($this->client()->paymentLinks->retrieve('p4n8r2t6y1ua')->collectBillingDetails);
+    }
+
     public function test_a_payment_link_is_read_into_typed_properties(): void
     {
         $this->http->json(['data' => self::fixture('payment_link')]);
@@ -127,6 +147,7 @@ final class PaymentLinkServiceTest extends TestCase
         $this->assertTrue($link->isActive());
         $this->assertTrue($link->collectName);
         $this->assertFalse($link->requireEmail);
+        $this->assertTrue($link->collectBillingDetails);
         $this->assertSame([
             ['label' => 'Message', 'type' => 'textarea', 'required' => false, 'placeholder' => 'Say something nice', 'help' => null, 'options' => null, 'min' => null, 'max' => '500', 'pattern' => null, 'pattern_hint' => null],
             ['label' => 'Plan', 'type' => 'select', 'required' => true, 'placeholder' => null, 'help' => 'You can change it later.', 'options' => ['Monthly', 'Yearly'], 'min' => null, 'max' => null, 'pattern' => null, 'pattern_hint' => null],

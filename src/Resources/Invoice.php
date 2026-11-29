@@ -75,6 +75,14 @@ final class Invoice extends ApiResource
         public readonly ?string $discountPercent = null,
         /** The tax added on top of the items at their tax rates, after the discount, or null for an invoice without a breakdown. */
         public readonly ?string $tax = null,
+        /** The customer's business name, when they gave one. */
+        public readonly ?string $customerBusinessName = null,
+        /** The customer's tax or VAT number; a European VAT number comes back in upper case, without separators, with its country prefix. */
+        public readonly ?string $customerTaxId = null,
+        /** The customer's billing address, or null when none was given. */
+        public readonly ?Address $customerAddress = null,
+        /** Whether the invoice's checkout asks the customer for their billing details. */
+        public readonly bool $collectBillingDetails = false,
     ) {
         parent::__construct($attributes);
     }
@@ -121,6 +129,10 @@ final class Invoice extends ApiResource
             discount: self::nullableString($data, 'discount'),
             discountPercent: self::nullableString($data, 'discount_percent'),
             tax: self::nullableString($data, 'tax'),
+            customerBusinessName: self::nullableString($data, 'customer_business_name'),
+            customerTaxId: self::nullableString($data, 'customer_tax_id'),
+            customerAddress: self::object($data, 'customer_address', Address::fromArray(...)),
+            collectBillingDetails: self::bool($data, 'collect_billing_details'),
         );
     }
 

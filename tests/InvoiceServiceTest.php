@@ -112,6 +112,39 @@ final class InvoiceServiceTest extends TestCase
         $this->assertNull($invoice->items[1]->taxRate);
     }
 
+    public function test_an_invoice_is_created_with_billing_details(): void
+    {
+        $this->http->json(['data' => self::fixture('invoice')], 201);
+
+        $this->client()->invoices->create([
+            'customer_name' => 'Grace Hopper',
+            'customer_business_name' => 'Compilers Inc',
+            'customer_tax_id' => 'DE123456789',
+            'customer_address' => ['line1' => '1 Analytical Way', 'city' => 'Austin', 'state' => 'TX', 'country' => 'US'],
+            'collect_billing_details' => true,
+            'currency' => 'USD',
+            'amount' => '1250.00',
+        ]);
+
+        $body = self::body($this->http->lastRequest());
+        $this->assertSame('Compilers Inc', $body['customer_business_name']);
+        $this->assertSame('DE123456789', $body['customer_tax_id']);
+        $this->assertSame(['line1' => '1 Analytical Way', 'city' => 'Austin', 'state' => 'TX', 'country' => 'US'], $body['customer_address']);
+        $this->assertTrue($body['collect_billing_details']);
+    }
+
+    public function test_an_invoice_without_billing_details_reads_them_as_null(): void
+    {
+        $this->http->json(['data' => ['customer_business_name' => null, 'customer_tax_id' => null, 'customer_address' => null, 'collect_billing_details' => false] + self::fixture('invoice')]);
+
+        $invoice = $this->client()->invoices->retrieve('w7c2h5j9d3kx');
+
+        $this->assertNull($invoice->customerBusinessName);
+        $this->assertNull($invoice->customerTaxId);
+        $this->assertNull($invoice->customerAddress);
+        $this->assertFalse($invoice->collectBillingDetails);
+    }
+
     public function test_an_invoice_is_read_into_typed_properties(): void
     {
         $this->http->json(['data' => self::fixture('invoice')]);
@@ -125,6 +158,15 @@ final class InvoiceServiceTest extends TestCase
         $this->assertFalse($invoice->overdue);
         $this->assertSame('Grace Hopper', $invoice->customerName);
         $this->assertSame('grace@example.com', $invoice->customerEmail);
+        $this->assertSame('Compilers Inc', $invoice->customerBusinessName);
+        $this->assertSame('DE123456789', $invoice->customerTaxId);
+        $this->assertSame('1 Analytical Way', $invoice->customerAddress?->line1);
+        $this->assertNull($invoice->customerAddress->line2);
+        $this->assertSame('Austin', $invoice->customerAddress->city);
+        $this->assertSame('78701', $invoice->customerAddress->postalCode);
+        $this->assertSame('TX', $invoice->customerAddress->state);
+        $this->assertSame('US', $invoice->customerAddress->country);
+        $this->assertTrue($invoice->collectBillingDetails);
         $this->assertSame('1250.00', $invoice->amount);
         $this->assertCount(2, $invoice->items);
         $this->assertSame('2.5', $invoice->items[1]->quantity);

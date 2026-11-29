@@ -39,6 +39,12 @@ final class Customer extends ApiResource
         public readonly ?int $ipAsn = null,
         /** Who runs that network, such as "Hetzner Online GmbH"; a customer on a hosting company's network is often a bot or someone hiding behind a server. */
         public readonly ?string $ipNetwork = null,
+        /** The customer's business name, when they gave one. */
+        public readonly ?string $businessName = null,
+        /** The customer's tax or VAT number; a European VAT number comes back in upper case, without separators, with its country prefix, such as "DE123456789". */
+        public readonly ?string $taxId = null,
+        /** The customer's billing address, or null when none was given; when present, every part is read, null where it was not given. */
+        public readonly ?Address $address = null,
     ) {
         parent::__construct($attributes);
     }
@@ -63,6 +69,9 @@ final class Customer extends ApiResource
             ipCountry: self::nullableString($data, 'ip_country'),
             ipAsn: self::nullableInt($data, 'ip_asn'),
             ipNetwork: self::nullableString($data, 'ip_network'),
+            businessName: self::nullableString($data, 'business_name'),
+            taxId: self::nullableString($data, 'tax_id'),
+            address: self::object($data, 'address', Address::fromArray(...)),
         );
     }
 }

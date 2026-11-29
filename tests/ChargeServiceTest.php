@@ -129,6 +129,14 @@ final class ChargeServiceTest extends TestCase
         $this->assertSame('+44 20 7946 0958', $charge->customer->phone);
         $this->assertSame('GB', $charge->customer->country);
         $this->assertSame(['orders' => 7, 'verified' => true], $charge->customer->metadata);
+        $this->assertSame('Analytical Engines Ltd', $charge->customer->businessName);
+        $this->assertSame('DE123456789', $charge->customer->taxId);
+        $this->assertSame('1 Analytical Way', $charge->customer->address?->line1);
+        $this->assertNull($charge->customer->address->line2);
+        $this->assertSame('Austin', $charge->customer->address->city);
+        $this->assertSame('78701', $charge->customer->address->postalCode);
+        $this->assertSame('TX', $charge->customer->address->state);
+        $this->assertSame('US', $charge->customer->address->country);
         $this->assertSame([['label' => 'Company', 'value' => 'Analytical Engines Ltd', 'type' => 'text'], ['label' => 'Newsletter', 'value' => 'yes', 'type' => 'checkbox']], $charge->customFields);
         $this->assertSame(['order_id' => '1042'], $charge->metadata);
         $this->assertSame('https://velirapay.com/c/k3v9x2m7q8wz', $charge->checkoutUrl);
@@ -228,6 +236,37 @@ final class ChargeServiceTest extends TestCase
         $this->assertNull($absent->processingTerms);
         $this->assertNull($null->switchedFrom);
         $this->assertNull($null->processingTerms);
+    }
+
+    public function test_the_customers_billing_details_are_sent_with_a_new_charge(): void
+    {
+        $this->http->json(['data' => self::fixture('charge')], 201);
+
+        $customer = [
+            'email' => 'ada@example.com',
+            'business_name' => 'Analytical Engines Ltd',
+            'tax_id' => 'DE123456789',
+            'address' => ['line1' => '1 Analytical Way', 'city' => 'Austin', 'postal_code' => '78701', 'state' => 'TX', 'country' => 'US'],
+        ];
+
+        $this->client()->charges->create(['asset' => 'BTC', 'amount' => '150.00', 'currency' => 'EUR', 'customer' => $customer]);
+
+        $this->assertSame($customer, self::body($this->http->lastRequest())['customer']);
+    }
+
+    public function test_a_customer_without_billing_details_reads_them_as_null(): void
+    {
+        $this->http->json(['data' => ['customer' => ['email' => 'ada@example.com', 'business_name' => null, 'tax_id' => null, 'address' => null]] + self::fixture('charge')]);
+
+        $customer = $this->client()->charges->retrieve('k3v9x2m7q8wz')->customer;
+
+        $this->assertNull($customer->businessName);
+        $this->assertNull($customer->taxId);
+        $this->assertNull($customer->address);
+
+        $this->http->json(['data' => ['customer' => ['email' => 'ada@example.com']] + self::fixture('charge')]);
+
+        $this->assertNull($this->client()->charges->retrieve('k3v9x2m7q8wz')->customer->address);
     }
 
     public function test_a_charge_sent_without_a_customer_object_takes_it_from_the_older_fields(): void

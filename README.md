@@ -244,6 +244,15 @@ $charge = $velirapay->charges->create([
         'phone' => '+44 20 7946 0958',
         'country' => 'GB',                   // ISO 3166 two-letter code
         'metadata' => ['orders' => 7],       // the same limits as the charge's metadata
+        'business_name' => 'Analytical Engines Ltd',
+        'tax_id' => 'DE123456789',           // a European VAT number is kept upper case, without separators
+        'address' => [                       // country is required with any other part
+            'line1' => '1 Analytical Way',
+            'city' => 'Austin',
+            'postal_code' => '78701',
+            'state' => 'TX',
+            'country' => 'US',               // ISO 3166 two-letter code
+        ],
     ],
 ]);
 
@@ -251,6 +260,9 @@ $charge->customer->ipAddress;  // "203.0.113.7"
 $charge->customer->userAgent;
 $charge->customer->country;    // "GB"
 $charge->customer->metadata;   // ['orders' => 7]
+$charge->customer->businessName; // "Analytical Engines Ltd"
+$charge->customer->taxId;      // "DE123456789"
+$charge->customer->address;    // an Address with line1, line2, city, postalCode, state and country, or null when none was given
 ```
 
 Every field is optional, and any other key is refused with a `ValidationException`. The older `customer_email` parameter still works.

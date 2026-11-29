@@ -45,6 +45,10 @@ final class WebhookTest extends TestCase
         $this->assertSame(24940, $charge->customer->ipAsn);
         $this->assertSame('Hetzner Online GmbH', $charge->customer->ipNetwork);
         $this->assertSame('ada@example.com', $charge->customer->email);
+        $this->assertSame('Analytical Engines Ltd', $charge->customer->businessName);
+        $this->assertSame('DE123456789', $charge->customer->taxId);
+        $this->assertSame('Austin', $charge->customer->address?->city);
+        $this->assertSame('TX', $charge->customer->address->state);
         $this->assertSame([['label' => 'Country', 'value' => 'GB', 'type' => 'country']], $charge->customFields);
         $this->assertSame(['order_id' => '1042'], $charge->metadata);
         $this->assertSame([], $charge->refunds);
@@ -208,6 +212,10 @@ final class WebhookTest extends TestCase
         $this->assertNotNull($invoice);
         $this->assertSame('w7c2h5j9d3kx', $invoice->id);
         $this->assertTrue($invoice->isPaid());
+        $this->assertSame('Compilers Inc', $invoice->customerBusinessName);
+        $this->assertSame('DE123456789', $invoice->customerTaxId);
+        $this->assertSame('US', $invoice->customerAddress?->country);
+        $this->assertTrue($invoice->collectBillingDetails);
         $this->assertFalse($invoice->overdue);
         $this->assertSame('https://velirapay.com/i/w7c2h5j9d3kx/document', $invoice->documentUrl);
         $this->assertSame('https://example.com/orders/1042', $invoice->successUrl);

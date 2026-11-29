@@ -22,7 +22,7 @@ final class ChargeService extends Service
     /**
      * Charge a customer: create a charge with what you already know about them, and send them to its checkout URL.
      *
-     * @param  array{asset: Asset|string, amount?: numeric-string|int|float, currency?: string, payment_link?: string|null, customer?: array{email?: string|null, name?: string|null, ip_address?: string|null, user_agent?: string|null, reference?: string|null, phone?: string|null, country?: string|null, metadata?: array<string, scalar|null>|null}|null, customer_email?: string|null, coupon?: string|null, description?: string|null, metadata?: array<string, scalar|null>|null, custom_fields?: list<array{label: string, value: string}>|null, success_url?: string|null, cancel_url?: string|null, success_message?: string|null, send_email?: bool}  $params
+     * @param  array{asset: Asset|string, amount?: numeric-string|int|float, currency?: string, payment_link?: string|null, customer?: array{email?: string|null, name?: string|null, ip_address?: string|null, user_agent?: string|null, reference?: string|null, phone?: string|null, country?: string|null, business_name?: string|null, tax_id?: string|null, address?: array{line1?: string|null, line2?: string|null, city?: string|null, postal_code?: string|null, state?: string|null, country?: string|null}|null, metadata?: array<string, scalar|null>|null}|null, customer_email?: string|null, coupon?: string|null, description?: string|null, metadata?: array<string, scalar|null>|null, custom_fields?: list<array{label: string, value: string}>|null, success_url?: string|null, cancel_url?: string|null, success_message?: string|null, send_email?: bool}  $params
      *
      * @throws ApiException
      * @throws ConnectionException
