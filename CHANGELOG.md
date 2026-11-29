@@ -2,7 +2,7 @@
 
 All notable changes to this library are documented here. It follows [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 0.6.18 - 2026-11-29
 
 - Billing details. `Customer` gains `businessName`, `taxId` (a European VAT number comes back upper case, without separators, with its country prefix, such as `DE123456789`) and `address` (an `Address`, or null when none was given), and `customer` on `charges->create()` takes `business_name`, `tax_id` and `address`, whose `country` is required with any other part. `Invoice` gains `customerBusinessName`, `customerTaxId`, `customerAddress` and `collectBillingDetails`, which `invoices->create()` takes as `customer_business_name`, `customer_tax_id`, `customer_address` and `collect_billing_details`. `PaymentLink` gains `collectBillingDetails`, taken by `paymentLinks->create()` and `update()` as `collect_billing_details`. The new constructor arguments are last and optional.
 

@@ -44,7 +44,7 @@ final class VeliraPayClient
     /**
      * The version of this library.
      */
-    public const VERSION = '0.6.17';
+    public const VERSION = '0.6.18';
 
     /**
      * The address of the VeliraPay API.
