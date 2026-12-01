@@ -190,7 +190,7 @@ final class ErrorsTest extends TestCase
     public function test_an_empty_list_and_an_object_with_empty_metadata_are_read_as_they_are(): void
     {
         $this->http->queue(new Response(200, ['Content-Type' => 'application/json'], '{"data":[],"meta":{"current_page":1,"last_page":1,"per_page":25,"total":0}}'));
-        $this->http->queue(new Response(200, ['Content-Type' => 'application/json'], (string) json_encode(['data' => [...self::fixture('charge'), 'metadata' => (object) []]])));
+        $this->http->queue(new Response(200, ['Content-Type' => 'application/json'], (string) json_encode(['data' => [...self::fixture('legacy_charge'), 'metadata' => (object) []]])));
 
         $this->assertSame([], $this->client()->charges->list()->data);
         $this->assertSame([], $this->client()->charges->retrieve('k3v9x2m7q8wz')->metadata);

@@ -14,7 +14,7 @@ final class PaginationTest extends TestCase
     public function test_the_iterator_walks_every_page_and_skips_objects_it_already_gave(): void
     {
         [$first, $second, $third] = array_map(
-            static fn (string $id): array => ['id' => $id] + self::fixture('charge'),
+            static fn (string $id): array => ['id' => $id] + self::fixture('legacy_charge'),
             ['charge000001', 'charge000002', 'charge000003'],
         );
 
@@ -36,7 +36,7 @@ final class PaginationTest extends TestCase
     public function test_a_page_keeps_the_meta_its_answer_carried(): void
     {
         $this->http
-            ->json(self::listResponse([self::fixture('charge')], currentPage: 1, lastPage: 2, perPage: 1, total: 2))
+            ->json(self::listResponse([self::fixture('legacy_charge')], currentPage: 1, lastPage: 2, perPage: 1, total: 2))
             ->json(['data' => [], 'meta' => ['current_page' => 1, 'last_page' => 1, 'per_page' => 25, 'total' => 0, 'mode' => 'test']]);
 
         $charges = $this->client()->charges->list(['per_page' => 1]);
@@ -89,7 +89,7 @@ final class PaginationTest extends TestCase
 
     public function test_the_last_page_has_no_next_page(): void
     {
-        $this->http->json(self::listResponse([self::fixture('charge')]));
+        $this->http->json(self::listResponse([self::fixture('legacy_charge')]));
 
         $page = $this->client()->charges->list();
 

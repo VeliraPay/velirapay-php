@@ -13,7 +13,7 @@ final class AccountServiceTest extends TestCase
 {
     public function test_the_account_is_retrieved_with_the_coins_it_accepts(): void
     {
-        $this->http->json(self::fixture('account'));
+        $this->http->json(self::fixture('legacy_account'));
 
         $account = $this->client()->account->retrieve();
 
@@ -37,7 +37,7 @@ final class AccountServiceTest extends TestCase
 
     public function test_the_business_behind_the_account_is_read_into_typed_properties(): void
     {
-        $this->http->json(self::fixture('account'));
+        $this->http->json(self::fixture('legacy_account'));
 
         $business = $this->client()->account->retrieve()->business;
 

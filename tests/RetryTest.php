@@ -36,7 +36,7 @@ final class RetryTest extends TestCase
         $this->http
             ->json(['message' => 'Service Unavailable'], 503)
             ->json(['message' => 'Too Many Attempts.'], 429, ['Retry-After' => '2'])
-            ->json(['data' => self::fixture('charge')], 201);
+            ->json(['data' => self::fixture('legacy_charge')], 201);
 
         $response = $this->transport()->request('POST', '/v1/charges', [], ['asset' => 'BTC']);
 
@@ -55,7 +55,7 @@ final class RetryTest extends TestCase
 
     public function test_a_given_idempotency_key_is_kept(): void
     {
-        $this->http->json(['message' => 'Bad Gateway'], 502)->json(['data' => self::fixture('charge')], 201);
+        $this->http->json(['message' => 'Bad Gateway'], 502)->json(['data' => self::fixture('legacy_charge')], 201);
 
         $this->transport()->request('POST', '/v1/charges', [], ['asset' => 'BTC'], 'order-1042');
 
@@ -76,7 +76,7 @@ final class RetryTest extends TestCase
     #[DataProvider('blankIdempotencyKeys')]
     public function test_a_blank_idempotency_key_is_replaced_by_one_of_the_librarys_own(string $blank): void
     {
-        $this->http->json(['message' => 'Bad Gateway'], 502)->json(['data' => self::fixture('charge')], 201);
+        $this->http->json(['message' => 'Bad Gateway'], 502)->json(['data' => self::fixture('legacy_charge')], 201);
 
         $this->transport()->request('POST', '/v1/charges', [], ['asset' => 'BTC'], $blank);
 
@@ -104,7 +104,7 @@ final class RetryTest extends TestCase
     {
         $this->http
             ->json(['message' => 'Server Error'], 500)
-            ->json(['data' => self::fixture('charge')])
+            ->json(['data' => self::fixture('legacy_charge')])
             ->json(['message' => 'Server Error'], 500);
 
         $this->transport()->request('GET', '/v1/charges/k3v9x2m7q8wz');
@@ -177,7 +177,7 @@ final class RetryTest extends TestCase
     {
         $this->http
             ->json(['message' => 'A request with this Idempotency-Key is still being processed.'], 409, ['Retry-After' => '1'])
-            ->json(['data' => self::fixture('charge')], 201, ['Idempotent-Replayed' => 'true']);
+            ->json(['data' => self::fixture('legacy_charge')], 201, ['Idempotent-Replayed' => 'true']);
 
         $response = $this->transport()->request('POST', '/v1/charges', [], ['asset' => 'BTC'], 'order-1042');
 
@@ -240,7 +240,7 @@ final class RetryTest extends TestCase
         $request = new Request('POST', 'https://api.velirapay.com/v1/charges');
         $this->http
             ->queue(new ResponseTransferException('cURL error 18: transfer closed with 512 bytes remaining to read', $request, new Response(201)))
-            ->json(['data' => self::fixture('charge')], 201, ['Idempotent-Replayed' => 'true']);
+            ->json(['data' => self::fixture('legacy_charge')], 201, ['Idempotent-Replayed' => 'true']);
 
         $response = $this->transport()->request('POST', '/v1/charges', [], ['asset' => 'BTC'], 'order-1042');
 
@@ -338,7 +338,7 @@ final class RetryTest extends TestCase
             ->queue(new Response($status, ['Content-Type' => 'text/html'], '<html>Cloudflare</html>'))
             ->json(self::listResponse([]))
             ->queue(new Response($status, ['Content-Type' => 'text/html'], '<html>Cloudflare</html>'))
-            ->json(['data' => self::fixture('charge')], 201);
+            ->json(['data' => self::fixture('legacy_charge')], 201);
 
         $this->transport()->request('GET', '/v1/charges');
         $this->transport()->request('POST', '/v1/charges', [], ['asset' => 'BTC'], 'order-1042');
@@ -364,7 +364,7 @@ final class RetryTest extends TestCase
 
     public function test_no_idempotency_key_is_added_when_retries_are_off(): void
     {
-        $this->http->json(['data' => self::fixture('charge')], 201);
+        $this->http->json(['data' => self::fixture('legacy_charge')], 201);
 
         $this->transport(maxRetries: 0)->request('POST', '/v1/charges', [], ['asset' => 'BTC']);
 

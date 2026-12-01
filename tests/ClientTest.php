@@ -16,7 +16,7 @@ final class ClientTest extends TestCase
 {
     public function test_requests_are_authenticated_and_identify_the_library(): void
     {
-        $this->http->json(self::fixture('account'));
+        $this->http->json(self::fixture('legacy_account'));
 
         $this->client(appInfo: 'MyShop/2.1')->account->retrieve();
 
@@ -123,7 +123,7 @@ final class ClientTest extends TestCase
     {
         $factory = new HttpFactory;
         $client = new VeliraPayClient('vp_test_secret', $this->http, $factory, $factory, baseUrl: 'http://localhost:8000/', maxRetries: 0);
-        $this->http->json(['data' => self::fixture('charge')]);
+        $this->http->json(['data' => self::fixture('legacy_charge')]);
 
         $client->charges->retrieve('k3v9x2m7q8wz');
 
@@ -133,7 +133,7 @@ final class ClientTest extends TestCase
     public function test_raw_requests_send_params_as_the_query_or_the_body(): void
     {
         $client = $this->client();
-        $this->http->json(self::listResponse([]))->json(['data' => self::fixture('charge')], 201);
+        $this->http->json(self::listResponse([]))->json(['data' => self::fixture('legacy_charge')], 201);
 
         $client->request('GET', '/v1/charges', ['status' => ChargeStatus::Paid, 'per_page' => 5, 'payment_link' => null]);
 
@@ -150,7 +150,7 @@ final class ClientTest extends TestCase
     public function test_replayed_responses_are_recognised(): void
     {
         $client = $this->client();
-        $this->http->json(['data' => self::fixture('charge')], 201, ['Idempotent-Replayed' => 'true']);
+        $this->http->json(['data' => self::fixture('legacy_charge')], 201, ['Idempotent-Replayed' => 'true']);
 
         $client->charges->create(['asset' => 'BTC', 'amount' => '150.00', 'currency' => 'EUR'], 'order-1042');
 

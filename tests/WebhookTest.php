@@ -18,7 +18,7 @@ final class WebhookTest extends TestCase
 
     public function test_a_signed_charge_delivery_is_verified_and_parsed(): void
     {
-        $payload = self::payload('webhook_charge');
+        $payload = self::payload('legacy_webhook_charge');
 
         $event = Webhook::constructEvent($payload, Webhook::signatureHeader($payload, self::SECRET), self::SECRET);
 
@@ -57,7 +57,7 @@ final class WebhookTest extends TestCase
 
     public function test_a_delivered_charge_names_its_payment_link_and_its_invoice(): void
     {
-        $payload = self::payload('webhook_charge');
+        $payload = self::payload('legacy_webhook_charge');
 
         $charge = Webhook::constructEvent($payload, Webhook::signatureHeader($payload, self::SECRET), self::SECRET)->charge;
 
@@ -89,7 +89,7 @@ final class WebhookTest extends TestCase
 
     public function test_a_payment_detected_delivery_carries_the_transfer_that_was_seen(): void
     {
-        $payload = self::payload('webhook_payment_detected');
+        $payload = self::payload('legacy_webhook_payment_detected');
 
         $event = Webhook::constructEvent($payload, Webhook::signatureHeader($payload, self::SECRET), self::SECRET);
 
@@ -109,7 +109,7 @@ final class WebhookTest extends TestCase
 
     public function test_a_late_payment_in_the_other_coin_carries_the_charge_quoted_again_and_its_first_quote(): void
     {
-        $payload = self::payload('webhook_late_payment');
+        $payload = self::payload('legacy_webhook_late_payment');
 
         $event = Webhook::constructEvent($payload, Webhook::signatureHeader($payload, self::SECRET), self::SECRET);
 
@@ -156,7 +156,7 @@ final class WebhookTest extends TestCase
 
     public function test_a_payout_delivery_carries_the_charge_and_its_payout(): void
     {
-        $payload = self::payload('webhook_payout');
+        $payload = self::payload('legacy_webhook_payout');
 
         $event = Webhook::constructEvent($payload, Webhook::signatureHeader($payload, self::SECRET), self::SECRET);
 
@@ -193,14 +193,14 @@ final class WebhookTest extends TestCase
 
     public function test_only_a_payout_delivery_carries_a_payout(): void
     {
-        $payload = self::payload('webhook_charge');
+        $payload = self::payload('legacy_webhook_charge');
 
         $this->assertNull(Webhook::constructEvent($payload, Webhook::signatureHeader($payload, self::SECRET), self::SECRET)->payout);
     }
 
     public function test_a_signed_invoice_delivery_is_parsed(): void
     {
-        $payload = self::payload('webhook_invoice');
+        $payload = self::payload('legacy_webhook_invoice');
 
         $event = Webhook::constructEvent($payload, Webhook::signatureHeader($payload, self::SECRET), self::SECRET);
 
@@ -257,7 +257,7 @@ final class WebhookTest extends TestCase
 
     public function test_a_changed_payload_is_rejected(): void
     {
-        $payload = self::payload('webhook_charge');
+        $payload = self::payload('legacy_webhook_charge');
         $header = Webhook::signatureHeader($payload, self::SECRET);
 
         $this->expectException(SignatureVerificationException::class);
@@ -267,7 +267,7 @@ final class WebhookTest extends TestCase
 
     public function test_a_signature_made_with_another_secret_is_rejected(): void
     {
-        $payload = self::payload('webhook_charge');
+        $payload = self::payload('legacy_webhook_charge');
 
         $this->expectException(SignatureVerificationException::class);
         $this->expectExceptionMessage('does not match');
@@ -277,7 +277,7 @@ final class WebhookTest extends TestCase
 
     public function test_an_old_signature_is_rejected_unless_the_tolerance_is_off(): void
     {
-        $payload = self::payload('webhook_charge');
+        $payload = self::payload('legacy_webhook_charge');
         $header = Webhook::signatureHeader($payload, self::SECRET, time() - 301);
 
         Webhook::verifySignature($payload, $header, self::SECRET, tolerance: 0);
@@ -290,7 +290,7 @@ final class WebhookTest extends TestCase
 
     public function test_one_matching_signature_among_several_is_enough(): void
     {
-        $payload = self::payload('webhook_charge');
+        $payload = self::payload('legacy_webhook_charge');
         $valid = Webhook::signatureHeader($payload, self::SECRET);
         [$timestamp, $signature] = explode(',', $valid);
 
@@ -304,7 +304,7 @@ final class WebhookTest extends TestCase
      */
     public function test_a_negative_signature_tolerance_is_a_configuration_error(): void
     {
-        $payload = self::payload('webhook_charge');
+        $payload = self::payload('legacy_webhook_charge');
         $header = Webhook::signatureHeader($payload, self::SECRET, 1790000000);
 
         $this->expectException(InvalidArgumentException::class);
@@ -332,12 +332,12 @@ final class WebhookTest extends TestCase
         $this->expectException(SignatureVerificationException::class);
         $this->expectExceptionMessage($message);
 
-        Webhook::constructEvent(self::payload('webhook_charge'), $header, self::SECRET);
+        Webhook::constructEvent(self::payload('legacy_webhook_charge'), $header, self::SECRET);
     }
 
     public function test_an_empty_secret_is_a_configuration_error(): void
     {
-        $payload = self::payload('webhook_charge');
+        $payload = self::payload('legacy_webhook_charge');
 
         $this->expectException(InvalidArgumentException::class);
 
@@ -346,7 +346,7 @@ final class WebhookTest extends TestCase
 
     public function test_a_psr7_request_is_verified_and_parsed(): void
     {
-        $payload = self::payload('webhook_charge');
+        $payload = self::payload('legacy_webhook_charge');
         $request = new ServerRequest('POST', 'https://shop.example/webhooks/velirapay', [
             Webhook::SIGNATURE_HEADER => Webhook::signatureHeader($payload, self::SECRET),
             Webhook::EVENT_HEADER => 'charge.paid',
@@ -382,7 +382,7 @@ final class WebhookTest extends TestCase
 
     public function test_other_deliveries_have_no_challenge_to_answer(): void
     {
-        $event = Webhook::constructEvent(self::payload('webhook_charge'), Webhook::signatureHeader(self::payload('webhook_charge'), self::SECRET), self::SECRET);
+        $event = Webhook::constructEvent(self::payload('legacy_webhook_charge'), Webhook::signatureHeader(self::payload('legacy_webhook_charge'), self::SECRET), self::SECRET);
 
         $this->assertFalse($event->isVerification());
         $this->assertNull($event->challenge());

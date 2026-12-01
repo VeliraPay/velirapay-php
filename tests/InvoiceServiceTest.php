@@ -13,7 +13,7 @@ final class InvoiceServiceTest extends TestCase
 {
     public function test_an_invoice_is_created_with_its_due_date_as_a_day(): void
     {
-        $this->http->json(['data' => self::fixture('invoice')], 201);
+        $this->http->json(['data' => self::fixture('legacy_invoice')], 201);
 
         $invoice = $this->client()->invoices->create([
             'customer_name' => 'Grace Hopper',
@@ -42,8 +42,8 @@ final class InvoiceServiceTest extends TestCase
     public function test_an_invoice_is_created_for_a_username_alone_with_its_expiry_in_utc_and_a_success_message(): void
     {
         $this->http
-            ->json(['data' => ['customer_name' => 'buyer_1042', 'customer_email' => null] + self::fixture('invoice')], 201)
-            ->json(['data' => self::fixture('invoice')], 201);
+            ->json(['data' => ['customer_name' => 'buyer_1042', 'customer_email' => null] + self::fixture('legacy_invoice')], 201)
+            ->json(['data' => self::fixture('legacy_invoice')], 201);
         $expiresAt = new DateTimeImmutable('2026-10-31 20:00:00', new DateTimeZone('America/New_York'));
 
         $invoice = $this->client()->invoices->create([
@@ -71,7 +71,7 @@ final class InvoiceServiceTest extends TestCase
 
     public function test_an_invoices_float_amounts_are_sent_as_plain_decimal_strings(): void
     {
-        $this->http->json(['data' => self::fixture('invoice')], 201)->json(['data' => self::fixture('invoice')], 201);
+        $this->http->json(['data' => self::fixture('legacy_invoice')], 201)->json(['data' => self::fixture('legacy_invoice')], 201);
 
         $this->client()->invoices->create([
             'customer_name' => 'Grace Hopper',
@@ -89,7 +89,7 @@ final class InvoiceServiceTest extends TestCase
 
     public function test_an_invoice_is_created_with_tax_and_a_discount_and_reads_its_breakdown(): void
     {
-        $this->http->json(['data' => [...self::fixture('invoice'), 'subtotal' => '1250.00', 'discount' => '125.00', 'discount_percent' => '10.00', 'tax' => '225.00', 'amount' => '1350.00', 'items' => [
+        $this->http->json(['data' => [...self::fixture('legacy_invoice'), 'subtotal' => '1250.00', 'discount' => '125.00', 'discount_percent' => '10.00', 'tax' => '225.00', 'amount' => '1350.00', 'items' => [
             ['description' => 'Consulting', 'quantity' => '10', 'unit_amount' => '100.00', 'tax_rate' => '20.00', 'total' => '1000.00'],
             ['description' => 'Hosting', 'quantity' => '2.5', 'unit_amount' => '100.00', 'tax_rate' => null, 'total' => '250.00'],
         ]]], 201);
@@ -114,7 +114,7 @@ final class InvoiceServiceTest extends TestCase
 
     public function test_an_invoice_is_created_with_billing_details(): void
     {
-        $this->http->json(['data' => self::fixture('invoice')], 201);
+        $this->http->json(['data' => self::fixture('legacy_invoice')], 201);
 
         $this->client()->invoices->create([
             'customer_name' => 'Grace Hopper',
@@ -135,7 +135,7 @@ final class InvoiceServiceTest extends TestCase
 
     public function test_an_invoice_without_billing_details_reads_them_as_null(): void
     {
-        $this->http->json(['data' => ['customer_business_name' => null, 'customer_tax_id' => null, 'customer_address' => null, 'collect_billing_details' => false] + self::fixture('invoice')]);
+        $this->http->json(['data' => ['customer_business_name' => null, 'customer_tax_id' => null, 'customer_address' => null, 'collect_billing_details' => false] + self::fixture('legacy_invoice')]);
 
         $invoice = $this->client()->invoices->retrieve('w7c2h5j9d3kx');
 
@@ -147,7 +147,7 @@ final class InvoiceServiceTest extends TestCase
 
     public function test_an_invoice_is_read_into_typed_properties(): void
     {
-        $this->http->json(['data' => self::fixture('invoice')]);
+        $this->http->json(['data' => self::fixture('legacy_invoice')]);
 
         $invoice = $this->client()->invoices->retrieve('w7c2h5j9d3kx');
 
@@ -189,8 +189,8 @@ final class InvoiceServiceTest extends TestCase
     public function test_an_invoice_is_sent_and_voided(): void
     {
         $this->http
-            ->json(['data' => self::fixture('invoice')])
-            ->json(['data' => ['status' => 'void'] + self::fixture('invoice')]);
+            ->json(['data' => self::fixture('legacy_invoice')])
+            ->json(['data' => ['status' => 'void'] + self::fixture('legacy_invoice')]);
 
         $this->client()->invoices->send('w7c2h5j9d3kx');
 
@@ -206,7 +206,7 @@ final class InvoiceServiceTest extends TestCase
 
     public function test_invoices_are_listed_by_status(): void
     {
-        $this->http->json(self::listResponse([self::fixture('invoice')]));
+        $this->http->json(self::listResponse([self::fixture('legacy_invoice')]));
 
         $page = $this->client()->invoices->list(['status' => InvoiceStatus::Open]);
 

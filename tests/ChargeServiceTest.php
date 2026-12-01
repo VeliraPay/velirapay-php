@@ -17,7 +17,7 @@ final class ChargeServiceTest extends TestCase
 {
     public function test_a_charge_is_created(): void
     {
-        $this->http->json(['data' => self::fixture('charge')], 201);
+        $this->http->json(['data' => self::fixture('legacy_charge')], 201);
 
         $charge = $this->client()->charges->create([
             'asset' => Asset::BTC,
@@ -37,7 +37,7 @@ final class ChargeServiceTest extends TestCase
 
     public function test_a_charge_is_created_with_everything_already_known(): void
     {
-        $this->http->json(['data' => [...self::fixture('charge'), 'success_url' => 'https://example.com/orders/1042', 'cancel_url' => 'https://example.com/cart', 'success_message' => 'Thank you.']], 201);
+        $this->http->json(['data' => [...self::fixture('legacy_charge'), 'success_url' => 'https://example.com/orders/1042', 'cancel_url' => 'https://example.com/cart', 'success_message' => 'Thank you.']], 201);
 
         $charge = $this->client()->charges->create([
             'asset' => 'BTC',
@@ -60,28 +60,28 @@ final class ChargeServiceTest extends TestCase
 
     public function test_a_charge_can_be_emailed_accepted_and_paid_by_simulation(): void
     {
-        $this->http->json(['data' => self::fixture('charge')]);
+        $this->http->json(['data' => self::fixture('legacy_charge')]);
         $this->client()->charges->send('k3v9x2m7q8wz');
         $this->assertSame('POST', $this->http->lastRequest()->getMethod());
         $this->assertSame('/v1/charges/k3v9x2m7q8wz/send', $this->http->lastRequest()->getUri()->getPath());
 
-        $this->http->json(['data' => self::fixture('charge')]);
+        $this->http->json(['data' => self::fixture('legacy_charge')]);
         $this->client()->charges->accept('k3v9x2m7q8wz');
         $this->assertSame('/v1/charges/k3v9x2m7q8wz/accept', $this->http->lastRequest()->getUri()->getPath());
 
-        $this->http->json(['data' => self::fixture('charge')]);
+        $this->http->json(['data' => self::fixture('legacy_charge')]);
         $this->client()->charges->simulate('k3v9x2m7q8wz');
         $this->assertSame('/v1/charges/k3v9x2m7q8wz/simulate', $this->http->lastRequest()->getUri()->getPath());
         $this->assertSame('', (string) $this->http->lastRequest()->getBody());
 
-        $this->http->json(['data' => self::fixture('charge')]);
+        $this->http->json(['data' => self::fixture('legacy_charge')]);
         $this->client()->charges->simulate('k3v9x2m7q8wz', ['amount' => '0.001']);
         $this->assertSame(['amount' => '0.001'], self::body($this->http->lastRequest()));
     }
 
     public function test_a_charge_is_read_into_typed_properties(): void
     {
-        $this->http->json(['data' => self::fixture('charge')]);
+        $this->http->json(['data' => self::fixture('legacy_charge')]);
 
         $charge = $this->client()->charges->retrieve('k3v9x2m7q8wz');
 
@@ -149,7 +149,7 @@ final class ChargeServiceTest extends TestCase
 
     public function test_the_customers_details_are_sent_with_a_new_charge(): void
     {
-        $this->http->json(['data' => self::fixture('charge')], 201);
+        $this->http->json(['data' => self::fixture('legacy_charge')], 201);
 
         $customer = ['email' => 'ada@example.com', 'ip_address' => '203.0.113.7', 'user_agent' => 'Mozilla/5.0', 'reference' => 'cus_1042', 'country' => 'GB', 'metadata' => ['orders' => 7]];
 
@@ -160,7 +160,7 @@ final class ChargeServiceTest extends TestCase
 
     public function test_a_coupon_is_applied_to_a_new_charge(): void
     {
-        $this->http->json(['data' => ['fiat_amount' => '135.00', 'coupon' => 'SPRING10', 'discount_amount' => '15.00'] + self::fixture('charge')], 201);
+        $this->http->json(['data' => ['fiat_amount' => '135.00', 'coupon' => 'SPRING10', 'discount_amount' => '15.00'] + self::fixture('legacy_charge')], 201);
 
         $charge = $this->client()->charges->create(['payment_link' => 'p4n8r2t6y1ua', 'asset' => 'BTC', 'coupon' => 'spring10']);
 
@@ -179,7 +179,7 @@ final class ChargeServiceTest extends TestCase
             'asset_amount' => '152.5',
             'network_surcharge' => '2.5',
             'deposit_address' => 'TJCnKsPa7y5okkXvQAidZBzqx3QyQ6sxMW',
-        ] + self::fixture('charge')]);
+        ] + self::fixture('legacy_charge')]);
 
         $charge = $this->client()->charges->retrieve('k3v9x2m7q8wz');
 
@@ -201,7 +201,7 @@ final class ChargeServiceTest extends TestCase
             'deposit_address' => 'TJCnKsPa7y5okkXvQAidZBzqx3QyQ6sxMW',
             'switched_from' => ['asset' => 'TRX', 'asset_amount' => '36.633334', 'exchange_rate' => '0.3', 'switched_at' => '2026-11-14T12:05:49.000000Z'],
             'processing_terms' => ['percent' => '1.75', 'max_forwarding_percent' => 10],
-        ] + self::fixture('charge')]);
+        ] + self::fixture('legacy_charge')]);
 
         $charge = $this->client()->charges->retrieve('k3v9x2m7q8wz');
 
@@ -226,8 +226,8 @@ final class ChargeServiceTest extends TestCase
 
     public function test_a_charge_without_a_first_quote_or_processing_terms_reads_them_as_null(): void
     {
-        $this->http->json(['data' => self::fixture('charge')])
-            ->json(['data' => ['switched_from' => null, 'processing_terms' => null] + self::fixture('charge')]);
+        $this->http->json(['data' => self::fixture('legacy_charge')])
+            ->json(['data' => ['switched_from' => null, 'processing_terms' => null] + self::fixture('legacy_charge')]);
 
         $absent = $this->client()->charges->retrieve('k3v9x2m7q8wz');
         $null = $this->client()->charges->retrieve('k3v9x2m7q8wz');
@@ -240,7 +240,7 @@ final class ChargeServiceTest extends TestCase
 
     public function test_the_customers_billing_details_are_sent_with_a_new_charge(): void
     {
-        $this->http->json(['data' => self::fixture('charge')], 201);
+        $this->http->json(['data' => self::fixture('legacy_charge')], 201);
 
         $customer = [
             'email' => 'ada@example.com',
@@ -256,7 +256,7 @@ final class ChargeServiceTest extends TestCase
 
     public function test_a_customer_without_billing_details_reads_them_as_null(): void
     {
-        $this->http->json(['data' => ['customer' => ['email' => 'ada@example.com', 'business_name' => null, 'tax_id' => null, 'address' => null]] + self::fixture('charge')]);
+        $this->http->json(['data' => ['customer' => ['email' => 'ada@example.com', 'business_name' => null, 'tax_id' => null, 'address' => null]] + self::fixture('legacy_charge')]);
 
         $customer = $this->client()->charges->retrieve('k3v9x2m7q8wz')->customer;
 
@@ -264,14 +264,14 @@ final class ChargeServiceTest extends TestCase
         $this->assertNull($customer->taxId);
         $this->assertNull($customer->address);
 
-        $this->http->json(['data' => ['customer' => ['email' => 'ada@example.com']] + self::fixture('charge')]);
+        $this->http->json(['data' => ['customer' => ['email' => 'ada@example.com']] + self::fixture('legacy_charge')]);
 
         $this->assertNull($this->client()->charges->retrieve('k3v9x2m7q8wz')->customer->address);
     }
 
     public function test_a_charge_sent_without_a_customer_object_takes_it_from_the_older_fields(): void
     {
-        $attributes = self::fixture('charge');
+        $attributes = self::fixture('legacy_charge');
         unset($attributes['customer']);
         $this->http->json(['data' => $attributes]);
 
@@ -288,7 +288,7 @@ final class ChargeServiceTest extends TestCase
 
     public function test_a_customer_sent_without_the_country_and_network_of_its_ip_address_reads_them_as_null(): void
     {
-        $this->http->json(['data' => ['customer' => ['email' => 'ada@example.com', 'ip_address' => '203.0.113.7', 'user_agent' => 'Mozilla/5.0']] + self::fixture('charge')]);
+        $this->http->json(['data' => ['customer' => ['email' => 'ada@example.com', 'ip_address' => '203.0.113.7', 'user_agent' => 'Mozilla/5.0']] + self::fixture('legacy_charge')]);
 
         $customer = $this->client()->charges->retrieve('k3v9x2m7q8wz')->customer;
 
@@ -343,7 +343,7 @@ final class ChargeServiceTest extends TestCase
 
     public function test_attributes_the_library_does_not_know_are_kept(): void
     {
-        $attributes = ['status' => 'refunding', 'network_fee' => '0.00001'] + self::fixture('charge');
+        $attributes = ['status' => 'refunding', 'network_fee' => '0.00001'] + self::fixture('legacy_charge');
         $this->http->json(['data' => $attributes]);
 
         $charge = $this->client()->charges->retrieve('k3v9x2m7q8wz');
@@ -357,7 +357,7 @@ final class ChargeServiceTest extends TestCase
 
     public function test_ids_are_escaped_into_paths(): void
     {
-        $this->http->json(['data' => self::fixture('charge')]);
+        $this->http->json(['data' => self::fixture('legacy_charge')]);
 
         $this->client()->charges->retrieve('../account');
 
@@ -378,7 +378,7 @@ final class ChargeServiceTest extends TestCase
 
     public function test_charges_are_listed_with_filters(): void
     {
-        $this->http->json(self::listResponse([self::fixture('charge')], currentPage: 2, lastPage: 3, perPage: 1, total: 3));
+        $this->http->json(self::listResponse([self::fixture('legacy_charge')], currentPage: 2, lastPage: 3, perPage: 1, total: 3));
 
         $page = $this->client()->charges->list(['status' => ChargeStatus::Paid, 'payment_link' => 'p4n8r2t6y1ua', 'page' => 2, 'per_page' => 1]);
 
@@ -410,7 +410,7 @@ final class ChargeServiceTest extends TestCase
 
     public function test_a_charge_is_canceled(): void
     {
-        $this->http->json(['data' => ['status' => 'canceled'] + self::fixture('charge')]);
+        $this->http->json(['data' => ['status' => 'canceled'] + self::fixture('legacy_charge')]);
 
         $charge = $this->client()->charges->cancel('k3v9x2m7q8wz', 'cancel-1');
 
@@ -444,7 +444,7 @@ final class ChargeServiceTest extends TestCase
     #[DataProvider('floatAmounts')]
     public function test_float_amounts_are_sent_as_plain_decimal_strings(float $amount, string $sent): void
     {
-        $this->http->json(['data' => self::fixture('charge')], 201)->json(['data' => self::fixture('charge')]);
+        $this->http->json(['data' => self::fixture('legacy_charge')], 201)->json(['data' => self::fixture('legacy_charge')]);
 
         $this->client()->charges->recordRefund('k3v9x2m7q8wz', ['amount' => $amount]);
         $this->client()->charges->simulate('k3v9x2m7q8wz', ['amount' => $amount]);
@@ -456,7 +456,7 @@ final class ChargeServiceTest extends TestCase
 
     public function test_a_charges_float_amount_is_sent_as_a_string_and_its_metadata_as_it_is(): void
     {
-        $this->http->json(['data' => self::fixture('charge')], 201);
+        $this->http->json(['data' => self::fixture('legacy_charge')], 201);
 
         $this->client()->charges->create(['asset' => 'BTC', 'amount' => 49.9, 'currency' => 'EUR', 'metadata' => ['ratio' => 0.00005], 'customer' => ['metadata' => ['score' => 0.5]]]);
 
@@ -469,7 +469,7 @@ final class ChargeServiceTest extends TestCase
 
     public function test_a_charges_float_amount_is_sent_to_the_14_significant_digits_the_api_reads(): void
     {
-        $this->http->json(['data' => self::fixture('charge')], 201)->json(['data' => self::fixture('charge')], 201);
+        $this->http->json(['data' => self::fixture('legacy_charge')], 201)->json(['data' => self::fixture('legacy_charge')], 201);
 
         $this->client()->charges->create(['asset' => 'BTC', 'amount' => 11 * 1.1, 'currency' => 'USD']);
         $this->client()->charges->create(['asset' => 'BTC', 'amount' => 1.1 + 2.2, 'currency' => 'USD']);
@@ -481,7 +481,7 @@ final class ChargeServiceTest extends TestCase
 
     public function test_float_amounts_are_sent_the_same_whatever_serialize_precision_says(): void
     {
-        $this->http->json(['data' => self::fixture('charge')], 201)->json(['data' => self::fixture('charge')], 201)->json(['data' => self::fixture('charge')]);
+        $this->http->json(['data' => self::fixture('legacy_charge')], 201)->json(['data' => self::fixture('legacy_charge')], 201)->json(['data' => self::fixture('legacy_charge')]);
         $previous = (string) ini_get('serialize_precision');
         ini_set('serialize_precision', '17');
 
@@ -507,7 +507,7 @@ final class ChargeServiceTest extends TestCase
             $this->markTestSkipped('No locale that writes a decimal comma is installed.');
         }
 
-        $this->http->json(['data' => self::fixture('charge')], 201);
+        $this->http->json(['data' => self::fixture('legacy_charge')], 201);
 
         try {
             $this->client()->charges->recordRefund('k3v9x2m7q8wz', ['amount' => 12.5]);
@@ -531,7 +531,7 @@ final class ChargeServiceTest extends TestCase
 
     public function test_a_refund_is_recorded(): void
     {
-        $this->http->json(['data' => self::fixture('charge')], 201);
+        $this->http->json(['data' => self::fixture('legacy_charge')], 201);
 
         $this->client()->charges->recordRefund('k3v9x2m7q8wz', ['amount' => '0.0005', 'txid' => 'c1f0e2d3', 'reason' => 'Partial refund']);
 

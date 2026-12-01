@@ -83,7 +83,7 @@ final class ConstantsTest extends TestCase
 
     public function test_currencies_and_the_checkout_language_are_sent_as_their_values(): void
     {
-        $account = self::fixture('account')['data'];
+        $account = self::fixture('legacy_account')['data'];
         $this->assertIsArray($account);
         $this->http
             ->json(['data' => [], 'meta' => ['mode' => 'live', 'currencies' => ['USD', 'EUR']]])

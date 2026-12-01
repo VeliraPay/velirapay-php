@@ -20,7 +20,7 @@ final class AccountManagementTest extends TestCase
 {
     public function test_the_account_and_its_payment_settings_are_changed(): void
     {
-        $account = self::fixture('account')['data'];
+        $account = self::fixture('legacy_account')['data'];
         $this->assertIsArray($account);
         $this->http->json(['data' => [...$account, 'display_name' => 'Acme', 'plan' => ['name' => 'pro', 'fee_percent' => '0', 'pro_ends_at' => '2026-12-06T00:00:00.000000Z']], 'meta' => ['mode' => 'live', 'accepted_assets' => ['BTC']]]);
 
@@ -47,7 +47,7 @@ final class AccountManagementTest extends TestCase
 
     public function test_every_account_setting_is_sent_in_the_shape_it_is_read_in(): void
     {
-        $account = self::fixture('account')['data'];
+        $account = self::fixture('legacy_account')['data'];
         $this->assertIsArray($account);
         $this->http->json(['data' => $account, 'meta' => ['mode' => 'live', 'accepted_assets' => []]]);
 
@@ -96,7 +96,7 @@ final class AccountManagementTest extends TestCase
 
     public function test_float_tolerances_are_sent_as_plain_decimal_strings(): void
     {
-        $account = self::fixture('account')['data'];
+        $account = self::fixture('legacy_account')['data'];
         $this->assertIsArray($account);
         $this->http->json(['data' => $account, 'meta' => ['mode' => 'live', 'accepted_assets' => []]]);
 
