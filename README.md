@@ -808,6 +808,10 @@ switch ($event->type) {
     case 'charge.paid':
         // A charge made without your metadata, such as one through a payment link, has none.
         $orderId = $event->charge?->metadata['order_id'] ?? null;
+        if ($event->charge?->acceptedAt !== null) {
+            // You accepted a short or late payment as paid, perhaps only to refund it: hold the order for a person to decide.
+            break;
+        }
         // Fulfil the order.
         break;
     case 'charge.expired':
@@ -819,7 +823,7 @@ http_response_code(503);
 exit('Add durable event handling before accepting payments.');
 ```
 
-The receiver answers challenges and dashboard samples, but returns 503 for payment events until you add durable handling. Check the mode, expected charge, amount and currency, and store the event with its deduplication key before replacing that response with a 2xx. Before fulfilling, also make sure the charge is the one you saved for the order and that its `acceptedAt` is null: a short or late payment you accepted as paid in the dashboard, perhaps only to refund it, is yours to decide on. A delivery first made before 24 November 2026 has no such field, so read the charge from the API when it is missing.
+The receiver answers challenges and dashboard samples, but returns 503 for payment events until you add durable handling. Check the mode, expected charge, amount and currency, and store the event with its deduplication key before replacing that response with a 2xx. Before fulfilling, also make sure the charge is the one you saved for the order and that its `acceptedAt` is null. When it is set, you accepted a short or late payment as paid, perhaps only to refund it, so hold the order for a person to decide. A delivery first made before 25 November 2026 may have no such field, which `acceptedAt` reads as null too, so read the charge from the API when `$event->createdAt` is earlier than that.
 
 In Laravel, the route has to be left out of CSRF protection. The simplest way is to register it in `routes/api.php`, which has none (`php artisan install:api` creates the file), and read the body with `$request->getContent()`:
 
@@ -856,6 +860,7 @@ Route::post('/webhooks/velirapay', function (Request $request) {
     }
 
     if ($event->is('charge.paid') && $event->charge !== null) {
+        // The job retrieves the charge, and holds the order for a person to decide when its acceptedAt is set.
         ProcessPaidCharge::dispatch($event->charge->id);
     }
 
@@ -882,7 +887,7 @@ Some things to know:
 - **Answer quickly.** A delivery counts as delivered when your endpoint answers with a 2xx status within 15 seconds. Queue slow work instead of doing it before answering. Redirects are not followed, so a 3xx counts as a failure: give the endpoint's final URL.
 - **Failed deliveries are retried.** A delivery is tried 14 times over about 3 days: after 1 minute, 5 minutes, 30 minutes, 1 hour, 2 hours, 4 hours and 8 hours, then every 10 hours. When one runs out of attempts, the account's owners and admins are emailed (at most once a day per endpoint), and an endpoint that fails 15 deliveries in a row is switched off until you switch it back on in the dashboard. While it is off, no new events are queued for it and the deliveries still waiting are marked failed; switching it back on does not send what it missed. The endpoint's delivery log keeps every attempt for 30 days, and can send a delivery again.
 - **Skip duplicates by event.** A retried delivery keeps its id (`$event->id`, also the `X-VeliraPay-Delivery` header), but that id belongs to one endpoint: each endpoint gets its own copy of an event, under its own id. `$event->eventId` is the same on every copy and is the event's id in `GET /v1/events`, so `$event->eventId ?? $event->id` is the key to remember.
-- **Fulfil once.** A paid invoice sends both `charge.paid`, for the charge that paid it, and `invoice.paid`. Fulfil on one of them, not both.
+- **Fulfil once.** A paid invoice sends both `charge.paid`, for the charge that paid it, and `invoice.paid`. Fulfil on one of them, not both. Before fulfilling on either, check `acceptedAt` on the charge that paid, `$event->charge` or the paid entry of `$event->invoice->charges` (as `accepted_at`). When it is set, you accepted a short or late payment as paid, perhaps only to refund it, so hold the order for a person to decide.
 - **Deliveries can arrive out of order.** When the order matters, fetch the current state with `$velirapay->charges->retrieve($event->charge->id)` rather than trusting the payload.
 - **Test deliveries.** The dashboard's "Send test event" button, and `webhookEndpoints->test()`, send a sample `charge.paid` with `$event->test` set to `true` and no `eventId`. Its charge is a made-up sample without many of a real one's fields, such as `transactions` and `customer`, so answer it with a 2xx and fulfil nothing.
 - **Modes.** A test-mode charge is announced to the endpoints added in test mode, and a live one to the live ones, so an endpoint hears of one mode only. If one URL serves both, compare `$event->mode` with the mode of the key your shop uses, `$velirapay->mode()?->value`, and leave the other mode's events alone; keep handling test mode while you try your integration with a `vp_test_` key.

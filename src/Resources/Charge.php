@@ -191,7 +191,7 @@ final class Charge extends ApiResource
     }
 
     /**
-     * Determine whether the charge is paid in full and confirmed.
+     * Determine whether the charge is paid: its confirmed payment covered it, or you accepted a short or late payment, which sets acceptedAt.
      */
     public function isPaid(): bool
     {
