@@ -2,7 +2,7 @@
 
 All notable changes to this library are documented here. It follows [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 0.6.19 - 2026-12-02
 
 - `apiKeys->revoke()` and `members->remove()` return normally when repeated with the same idempotency key after their answer was lost, as the library's own retry does: the API keeps no answer for them and replies with a replayed conflict saying the first request succeeded, which threw a `ConflictException` though the key was revoked or the member removed. `update()` on both still throws it.
 - `ConflictException` gains `idempotencyKey`, the key the request was sent with, the one the library made up included, as `ConnectionException` has, so a caller can repeat the request under it; null for a read, or with retries off and no key given. It is an optional third argument of `ConflictException`'s own constructor, so `ApiException`'s constructor is no longer `final`.
