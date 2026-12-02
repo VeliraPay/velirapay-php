@@ -100,6 +100,18 @@ final class RetryTest extends TestCase
         }
     }
 
+    public function test_an_idempotency_key_with_a_line_break_around_it_is_sent_without_it(): void
+    {
+        $error = new ConnectException('Connection refused', new Request('POST', 'https://api.velirapay.com/v1/charges'));
+        $this->http->queue($error)->json(['data' => self::fixture('legacy_charge')], 201);
+
+        $this->transport()->request('POST', '/v1/charges', [], ['asset' => 'BTC'], "order-1042\r\n");
+
+        $this->assertCount(2, $this->http->requests);
+        $this->assertSame('order-1042', $this->http->requests[0]->getHeaderLine('Idempotency-Key'));
+        $this->assertSame('order-1042', $this->http->requests[1]->getHeaderLine('Idempotency-Key'));
+    }
+
     public function test_a_server_error_is_retried_for_reads_only(): void
     {
         $this->http

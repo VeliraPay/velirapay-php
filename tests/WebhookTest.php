@@ -255,6 +255,16 @@ final class WebhookTest extends TestCase
         $this->assertSame($header, Webhook::signatureHeader($payload, self::SECRET, 1790000000));
     }
 
+    public function test_a_secret_read_with_whitespace_around_it_verifies_and_signs_without_it(): void
+    {
+        $payload = self::payload('legacy_webhook_charge');
+
+        $event = Webhook::constructEvent($payload, Webhook::signatureHeader($payload, self::SECRET), '  '.self::SECRET."\r\n");
+
+        $this->assertSame('charge.paid', $event->type);
+        $this->assertSame(Webhook::signatureHeader($payload, self::SECRET, 1790000000), Webhook::signatureHeader($payload, self::SECRET."\n", 1790000000));
+    }
+
     public function test_a_changed_payload_is_rejected(): void
     {
         $payload = self::payload('legacy_webhook_charge');

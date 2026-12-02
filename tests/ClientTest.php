@@ -59,6 +59,27 @@ final class ClientTest extends TestCase
         $this->assertTrue($this->client('vp_test_secret')->isTestMode());
     }
 
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function keysWithWhitespaceAround(): iterable
+    {
+        yield 'a line break after it' => ["vp_live_secret\n"];
+        yield 'a space before it and a line break after it' => [" vp_live_secret\r\n"];
+    }
+
+    #[DataProvider('keysWithWhitespaceAround')]
+    public function test_a_key_read_with_whitespace_around_it_is_sent_without_it(string $apiKey): void
+    {
+        $this->http->json(['data' => self::fixture('legacy_charge')]);
+        $client = $this->client($apiKey);
+
+        $client->charges->retrieve('k3v9x2m7q8wz');
+
+        $this->assertSame('Bearer vp_live_secret', $this->http->lastRequest()->getHeaderLine('Authorization'));
+        $this->assertSame(Mode::Live, $client->mode());
+    }
+
     public function test_an_empty_key_is_rejected(): void
     {
         $this->expectException(InvalidArgumentException::class);

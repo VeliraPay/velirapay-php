@@ -80,7 +80,10 @@ final class Webhook
             throw new InvalidArgumentException('The webhook signature tolerance cannot be negative.');
         }
 
-        if (trim($secret) === '') {
+        // A signing secret holds no whitespace, so the line break of a file it was read from is not part of it.
+        $secret = trim($secret);
+
+        if ($secret === '') {
             throw new InvalidArgumentException('A webhook signing secret is required. Copy it from the webhook endpoint in the dashboard.');
         }
 
@@ -133,6 +136,6 @@ final class Webhook
     {
         $timestamp ??= time();
 
-        return "t={$timestamp},v1=".hash_hmac('sha256', $timestamp.'.'.$payload, $secret);
+        return "t={$timestamp},v1=".hash_hmac('sha256', $timestamp.'.'.$payload, trim($secret));
     }
 }

@@ -77,8 +77,10 @@ final class HttpTransport
     {
         $method = strtoupper($method);
 
-        // The API reads a blank key as none, so one is treated as none here too.
-        if ($idempotencyKey !== null && trim($idempotencyKey) === '') {
+        // No header carries the whitespace around a key, and the API reads a blank key as none, so one is treated as none here too.
+        $idempotencyKey = $idempotencyKey === null ? null : trim($idempotencyKey);
+
+        if ($idempotencyKey === '') {
             $idempotencyKey = null;
         }
 

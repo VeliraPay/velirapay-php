@@ -137,6 +137,11 @@ final class VeliraPayClient
     private readonly HttpTransport $transport;
 
     /**
+     * The API key, without the whitespace around it, such as the line break of a file it was read from, which no header may carry.
+     */
+    private readonly string $apiKey;
+
+    /**
      * Create a new client.
      *
      * @param  string  $apiKey  A secret key from the dashboard, starting with "vp_live_" or "vp_test_".
@@ -147,7 +152,7 @@ final class VeliraPayClient
      * @param  int  $maxRetryAfter  The longest Retry-After, in seconds, that is waited out before trying again; a longer one is thrown straight away.
      */
     public function __construct(
-        #[SensitiveParameter] private readonly string $apiKey,
+        #[SensitiveParameter] string $apiKey,
         ?ClientInterface $httpClient = null,
         ?RequestFactoryInterface $requestFactory = null,
         ?StreamFactoryInterface $streamFactory = null,
@@ -157,7 +162,9 @@ final class VeliraPayClient
         ?string $appInfo = null,
         int $maxRetryAfter = 10,
     ) {
-        if (trim($apiKey) === '') {
+        $this->apiKey = trim($apiKey);
+
+        if ($this->apiKey === '') {
             throw new InvalidArgumentException('A VeliraPay API key is required. Create one in the dashboard under Developers > API keys.');
         }
 
@@ -188,7 +195,7 @@ final class VeliraPayClient
         }
 
         $this->transport = new HttpTransport(
-            apiKey: $apiKey,
+            apiKey: $this->apiKey,
             client: $httpClient,
             requestFactory: $requestFactory,
             streamFactory: $streamFactory,

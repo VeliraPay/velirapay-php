@@ -4,6 +4,9 @@ All notable changes to this library are documented here. It follows [Semantic Ve
 
 ## Unreleased
 
+- An API key given with whitespace around it, such as the line break at the end of a file or secret it was read from, is sent without it. Every request with one used to throw an `InvalidArgumentException` from Guzzle's PSR-7 messages, which is not a `VeliraPayException`, before anything was sent, and a key with a space in front was refused as not starting with `vp_live_` or `vp_test_`.
+- `Webhook::verifySignature()`, `constructEvent()`, `constructEventFromRequest()` and `signatureHeader()` leave out the whitespace around a signing secret, such as the line break at the end of a file it was read from, which made every genuine delivery fail as not matching its signature.
+- An idempotency key given with whitespace around it, such as a line break, is sent without it, rather than throwing an `InvalidArgumentException` from Guzzle's PSR-7 messages before anything was sent.
 - Doc comments corrected to what the API does: `ApiKey::$createdBy` names the member the key acts for, which is whoever last gave it a sensitive permission when that is not its maker; `members->update()` and `remove()` need a key acting for a current owner, and removing a member also switches off the webhook endpoints and chat notifications they set up and withdraws their invitations; `invitations->create()` invites in the name of the member the key acts for; `charges->cancel()`, `charges->accept()` and `invoices->void()` list every case the API answers 409; `Overview::$paidCharges` counts charges created in the period that are now paid, and `$activePaymentLinks` links with the status active; `Payout::$grossAmount` and `PayoutSummary::$grossAmount` leave out the network surcharge.
 
 ## 0.6.18 - 2026-11-29
