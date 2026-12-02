@@ -20,7 +20,7 @@ final class PayoutSummary extends ApiResource
         public readonly string $asset,
         /** How many paid charges it covers. */
         public readonly int $payouts,
-        /** What came in. */
+        /** What came in, less the network surcharges customers paid on top, before fees. */
         public readonly string $grossAmount,
         /** What was kept in fees. */
         public readonly string $feeAmount,

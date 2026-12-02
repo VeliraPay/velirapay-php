@@ -109,7 +109,7 @@ foreach ($velirapay->assets->list(['currency' => 'EUR']) as $asset) {
 }
 ```
 
-USDT and USDC on Ethereum start at 10 of the token, because paying one out costs enough in gas that a smaller payment would leave you with little. A minimum is in the coin, so `minimumPrice` moves a little with the market: leave some room. Below it, `charges->create()` throws a `ValidationException` on `asset`.
+USDT and USDC on Ethereum have a minimum of their own, because paying one out costs enough in gas that a smaller payment would leave you with little. It follows what a payout costs in gas today, never above 10 of the token and lower while gas is cheap, so read it from `minimumAmount`. A minimum is in the coin, so `minimumPrice` moves a little with the market: leave some room. Below it, `charges->create()` throws a `ValidationException` on `asset`.
 
 A coin with a `networkSurcharge`, such as USDT on Tron, asks the customer for that much more than the price, to pay for passing the payment on, so tell them before they choose it. VeliraPay keeps it: it is not part of your payout, and a refund cannot include it. A charge in such a coin counts it in `assetAmount` and gives it again as `$charge->networkSurcharge`.
 
@@ -166,7 +166,8 @@ $velirapay->charges->send('k3v9x2m7q8wz');
 $velirapay->charges->cancel('k3v9x2m7q8wz');
 
 // Settle an underpaid charge, or a late payment on an expired or canceled one, for what arrived;
-// a 409 while a payment to an underpaid charge is still confirming.
+// a 409 while a payment to an underpaid charge is still confirming, or when what arrived does not
+// cover the processing fee and leave a payout.
 $velirapay->charges->accept('k3v9x2m7q8wz');
 
 // Record a refund you sent from your own wallet. An underpaid charge or a late payment is accepted
@@ -401,7 +402,7 @@ $payout = $velirapay->payouts->retrieve('k3v9x2m7q8wz'); // by the charge's id; 
 
 $payout->status;       // "pending", "sending", "sent", "failed" or "manual"
 $payout->isSent();     // confirmed: the money is in your wallet
-$payout->grossAmount;  // what the customer paid
+$payout->grossAmount;  // what the customer paid, less any network surcharge
 $payout->feeAmount;    // what was kept
 $payout->netAmount;    // what you are owed, before the chain's own fee
 $payout->networkFee;   // what the chain charged
@@ -653,7 +654,7 @@ foreach ($velirapay->members->list() as $member) {
 }
 
 $velirapay->members->update('3', ['role' => MemberRole::Finance]); // admin, finance, support or viewer
-$velirapay->members->remove('3');                                  // also revokes the API keys they made
+$velirapay->members->remove('3');                                  // also cuts off their API keys, webhook endpoints and chats
 
 $invitation = $velirapay->invitations->create(['email' => 'grace@example.com', 'role' => MemberRole::Admin]);
 $waiting = $velirapay->invitations->list();
@@ -663,7 +664,7 @@ $payment = $velirapay->billing->startProPayment(['asset' => Asset::BTC]); // wit
 $payment->checkoutUrl; // where to pay a month of Pro
 ```
 
-`permissions` takes `VeliraPay\Enums\ApiKeyPermission` cases, such as `ApiKeyPermission::ChargesRead`, or their values. `api_keys:read`, `api_keys:write`, `members:read` and `members:write` are sensitive. A key can make or change no key with a permission or an IP address it does not have itself, nor touch a key that reaches further. Only a key an owner made changes a role or removes a member, and owners are never changed this way. `billing:write` comes with full access.
+`permissions` takes `VeliraPay\Enums\ApiKeyPermission` cases, such as `ApiKeyPermission::ChargesRead`, or their values. `api_keys:read`, `api_keys:write`, `members:read` and `members:write` are sensitive. A key can make or change no key with a permission or an IP address it does not have itself, nor touch a key that reaches further. Only a key that acts for a current owner changes a role or removes a member, and owners are never changed this way. A key acts for whoever made it, or whoever last gave it a sensitive permission, which `$apiKey->createdBy` names. Removing a member revokes the keys that act for them, switches off the webhook endpoints and chat notifications they set up, and withdraws the invitations they sent. `billing:write` comes with full access.
 
 A new key is shown once and never kept for a retry. When the answer to `apiKeys->create()` is lost, the library sends the request again under the same idempotency key, and the API answers it with a `ConflictException` whose `wasReplayed()` is `true`: the key was made, but nobody can read it. Find it with `apiKeys->list()`, revoke it, and create another. Two keys may share a name, so give the key one that no other key has, or the search may revoke a key you still use:
 

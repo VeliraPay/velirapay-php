@@ -72,7 +72,7 @@ final class ChargeService extends Service
     }
 
     /**
-     * Cancel a pending charge so it can no longer be paid.
+     * Cancel a pending charge so it can no longer be paid. The API answers 409 for any other charge, and for one a transfer to it has been seen for, even an unconfirmed one.
      *
      * @throws ApiException
      * @throws ConnectionException
@@ -210,7 +210,8 @@ final class ChargeService extends Service
 
     /**
      * Accept an underpaid charge, or a late payment on an expired or canceled one, as paid for what arrived and confirmed.
-     * The API answers 409 for any other charge, and for an underpaid one while a payment to it is still confirming.
+     * The API answers 409 for any other charge, for an underpaid one while a payment to it is still confirming, when what arrived
+     * does not cover the processing fee and leave a payout, and when the charge changed while it was being accepted.
      *
      * @throws ApiException
      * @throws ConnectionException

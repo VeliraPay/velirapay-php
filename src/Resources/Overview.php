@@ -43,11 +43,11 @@ final class Overview extends ApiResource
         public readonly string $currency,
         /** What was paid in the period. */
         public readonly string $volume,
-        /** How many charges were paid. */
+        /** How many charges created in the period are now paid, in every currency; not the sum of the daily paidCharges. */
         public readonly int $paidCharges,
         /** How many charges are waiting to be paid. */
         public readonly int $pendingCharges,
-        /** How many payment links take payments. */
+        /** How many payment links have the status active, those closed by their expiry or payment limit included. */
         public readonly int $activePaymentLinks,
         /** How many invoices are open. */
         public readonly int $openInvoices,

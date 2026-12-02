@@ -12,7 +12,7 @@ use VeliraPay\Page;
 use VeliraPay\Resources\Member;
 
 /**
- * The /v1/members endpoints. Reading needs members:read; changing a role or removing someone needs members:write on a key an owner made.
+ * The /v1/members endpoints. Reading needs members:read; changing a role or removing someone needs members:write on a key that acts for a current owner.
  */
 final class MemberService extends Service
 {
@@ -45,7 +45,7 @@ final class MemberService extends Service
     }
 
     /**
-     * Give a member the role admin, finance, support or viewer, on a key an owner made. An owner is never changed this way.
+     * Give a member the role admin, finance, support or viewer, on a key that acts for a current owner. An owner is never changed this way.
      *
      * @param  array{role: MemberRole|string}  $params
      *
@@ -58,7 +58,7 @@ final class MemberService extends Service
     }
 
     /**
-     * Remove a member, which also revokes the API keys they made. An owner is never removed this way.
+     * Remove a member, which also revokes the API keys that act for them, switches off the webhook endpoints and chat notifications they set up, and withdraws the invitations they sent. An owner is never removed this way.
      *
      * @throws ApiException
      * @throws ConnectionException

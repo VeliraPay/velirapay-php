@@ -27,7 +27,7 @@ final class Payout extends ApiResource
         public readonly string $status,
         /** One of the Asset values: the coin it was paid in and goes out in. */
         public readonly string $asset,
-        /** What the customer paid, in the coin. */
+        /** What the customer paid, in the coin, less any network surcharge they paid on top, before the fee. */
         public readonly string $grossAmount,
         /** The rate of the platform's fee, in percent. */
         public readonly string $feePercent,

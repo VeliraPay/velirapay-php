@@ -34,7 +34,7 @@ final class ApiKey extends ApiResource
         public readonly ?array $permissions,
         /** The addresses and ranges it may be used from, null for anywhere. */
         public readonly ?array $allowedIps,
-        /** The name of the member who made it. */
+        /** The name of the member the key acts for: whoever made it, or whoever last gave it a sensitive permission; null when that member is no longer available. */
         public readonly ?string $createdBy,
         /** When it last made a request. */
         public readonly ?DateTimeImmutable $lastUsedAt,

@@ -45,7 +45,7 @@ final class InvitationService extends Service
     }
 
     /**
-     * Email someone an invitation to join as an "admin", "finance", "support" or "viewer", in the name of whoever made the API key.
+     * Email someone an invitation to join as an "admin", "finance", "support" or "viewer", in the name of the member the API key acts for.
      *
      * @param  array{email: string, role: MemberRole|string}  $params
      *
