@@ -63,7 +63,7 @@ final class Payout extends ApiResource
         public readonly ?DateTimeImmutable $confirmedAt,
         /** When the books were written. */
         public readonly ?DateTimeImmutable $createdAt,
-        /** What was set aside from the merchant's share for a payout whose exact cost is unknown when it is sent (ETH and the other EVM chains' own coins, TRX); null for older charges, Bitcoin-family coins, USDT and USDC forwarders and payouts not yet sent. */
+        /** What was set aside from the merchant's share for a payout whose exact cost is unknown when it is sent (ETH, TRX, and the other EVM chains' own coins when not received at a forwarder); null for older charges, payouts not yet sent, Bitcoin-family coins and anything paid out through a forwarder. */
         public readonly ?NetworkReserve $merchantNetworkReserve = null,
     ) {
         parent::__construct($attributes);
