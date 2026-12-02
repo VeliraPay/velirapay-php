@@ -59,12 +59,13 @@ final class MemberService extends Service
 
     /**
      * Remove a member, which also revokes the API keys that act for them, switches off the webhook endpoints and chat notifications they set up, and withdraws the invitations they sent. An owner is never removed this way.
+     * The API keeps no answer for it: repeated with the same idempotency key, as the library's retry after a lost answer is, it is answered with a replayed conflict saying the first request succeeded, and this returns as if it had answered.
      *
      * @throws ApiException
      * @throws ConnectionException
      */
     public function remove(string $id, ?string $idempotencyKey = null): void
     {
-        $this->transport->request('DELETE', self::path('/v1/members/%s', $id), [], null, $idempotencyKey);
+        $this->deleteNeverReplayed(self::path('/v1/members/%s', $id), $idempotencyKey);
     }
 }

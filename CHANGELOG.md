@@ -4,6 +4,8 @@ All notable changes to this library are documented here. It follows [Semantic Ve
 
 ## Unreleased
 
+- `apiKeys->revoke()` and `members->remove()` return normally when repeated with the same idempotency key after their answer was lost, as the library's own retry does: the API keeps no answer for them and replies with a replayed conflict saying the first request succeeded, which threw a `ConflictException` though the key was revoked or the member removed. `update()` on both still throws it.
+- `ConflictException` gains `idempotencyKey`, the key the request was sent with, the one the library made up included, as `ConnectionException` has, so a caller can repeat the request under it; null for a read, or with retries off and no key given. It is an optional third argument of `ConflictException`'s own constructor, so `ApiException`'s constructor is no longer `final`.
 - An API key given with whitespace around it, such as the line break at the end of a file or secret it was read from, is sent without it. Every request with one used to throw an `InvalidArgumentException` from Guzzle's PSR-7 messages, which is not a `VeliraPayException`, before anything was sent, and a key with a space in front was refused as not starting with `vp_live_` or `vp_test_`.
 - `Webhook::verifySignature()`, `constructEvent()`, `constructEventFromRequest()` and `signatureHeader()` leave out the whitespace around a signing secret, such as the line break at the end of a file it was read from, which made every genuine delivery fail as not matching its signature.
 - An idempotency key given with whitespace around it, such as a line break, is sent without it, rather than throwing an `InvalidArgumentException` from Guzzle's PSR-7 messages before anything was sent.

@@ -6,6 +6,7 @@ namespace VeliraPay\Services;
 
 use Closure;
 use VeliraPay\Exceptions\ApiException;
+use VeliraPay\Exceptions\ConflictException;
 use VeliraPay\Exceptions\ConnectionException;
 use VeliraPay\Exceptions\InvalidArgumentException;
 use VeliraPay\Exceptions\UnexpectedResponseException;
@@ -52,6 +53,23 @@ abstract class Service
     protected function respond(string $method, string $path, ?array $body = null, ?string $idempotencyKey = null): ApiResponse
     {
         return $this->transport->request($method, $path, [], $body, $idempotencyKey);
+    }
+
+    /**
+     * Send a removal whose answer the API never keeps, since who may make it is decided on every request. Repeated with the same idempotency key, as a retry after a lost answer is, it is answered with a replayed conflict saying the earlier request already succeeded: the removal is done.
+     *
+     * @throws ApiException
+     * @throws ConnectionException
+     */
+    protected function deleteNeverReplayed(string $path, ?string $idempotencyKey = null): void
+    {
+        try {
+            $this->transport->request('DELETE', $path, [], null, $idempotencyKey);
+        } catch (ConflictException $exception) {
+            if (! $exception->wasReplayed()) {
+                throw $exception;
+            }
+        }
     }
 
     /**

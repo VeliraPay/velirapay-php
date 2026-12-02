@@ -122,7 +122,7 @@ final class HttpTransport
             $delay = $this->retryDelay($method, $response, $attempt);
 
             if ($delay === null) {
-                throw ApiException::fromResponse($response);
+                throw ApiException::fromResponse($response, $idempotencyKey);
             }
 
             ($this->sleep)($delay);

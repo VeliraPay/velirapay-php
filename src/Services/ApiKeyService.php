@@ -73,12 +73,13 @@ final class ApiKeyService extends Service
 
     /**
      * Revoke a key, which is refused from its next request.
+     * The API keeps no answer for it: repeated with the same idempotency key, as the library's retry after a lost answer is, it is answered with a replayed conflict saying the first request succeeded, and this returns as if it had answered.
      *
      * @throws ApiException
      * @throws ConnectionException
      */
     public function revoke(string $id, ?string $idempotencyKey = null): void
     {
-        $this->transport->request('DELETE', self::path('/v1/api-keys/%s', $id), [], null, $idempotencyKey);
+        $this->deleteNeverReplayed(self::path('/v1/api-keys/%s', $id), $idempotencyKey);
     }
 }

@@ -19,8 +19,10 @@ use VeliraPay\Exceptions\ConnectionException;
 use VeliraPay\Exceptions\RateLimitException;
 use VeliraPay\Exceptions\ServerException;
 use VeliraPay\Exceptions\ValidationException;
+use VeliraPay\Http\ApiResponse;
 use VeliraPay\Http\HttpTransport;
 use VeliraPay\Services\ApiKeyService;
+use VeliraPay\Services\MemberService;
 
 final class RetryTest extends TestCase
 {
@@ -315,6 +317,119 @@ final class RetryTest extends TestCase
             $this->assertCount(2, $this->http->requests);
             $this->assertSame('new-key', $this->http->requests[1]->getHeaderLine('Idempotency-Key'));
         }
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function removalsNeverReplayed(): iterable
+    {
+        yield 'api key' => ['api key'];
+        yield 'member' => ['member'];
+    }
+
+    #[DataProvider('removalsNeverReplayed')]
+    public function test_a_removal_whose_answer_is_never_kept_succeeds_when_retried_after_its_answer_was_lost(string $removal): void
+    {
+        $this->http
+            ->queue(new class('The response could not be read.') extends RuntimeException implements ClientExceptionInterface {})
+            ->json(['message' => 'A request with this Idempotency-Key already succeeded. Its answer depends on what the caller may see, so it is not kept: read the object again.'], 409, ['Idempotent-Replayed' => 'true']);
+        $transport = $this->transport(maxRetries: 1);
+
+        if ($removal === 'api key') {
+            (new ApiKeyService($transport))->revoke('7');
+        } else {
+            (new MemberService($transport))->remove('3');
+        }
+
+        $this->assertCount(2, $this->http->requests);
+        $this->assertSame(['DELETE', 'DELETE'], array_map(static fn ($request): string => $request->getMethod(), $this->http->requests));
+        $this->assertNotSame('', $this->http->requests[0]->getHeaderLine('Idempotency-Key'));
+        $this->assertSame($this->http->requests[0]->getHeaderLine('Idempotency-Key'), $this->http->requests[1]->getHeaderLine('Idempotency-Key'));
+        $this->assertTrue($transport->lastResponse()?->wasReplayed());
+    }
+
+    public function test_a_conflict_that_is_no_replay_still_stops_a_removal_and_a_replayed_change_still_throws(): void
+    {
+        $this->http
+            ->json(['message' => 'This Idempotency-Key was already used for a different request.'], 409)
+            ->json(['message' => 'This Idempotency-Key was already used for a different request.'], 409)
+            ->json(['message' => 'A request with this Idempotency-Key already succeeded. Its answer depends on what the caller may see, so it is not kept: read the object again.'], 409, ['Idempotent-Replayed' => 'true'])
+            ->json(['message' => 'A request with this Idempotency-Key already succeeded. Its answer depends on what the caller may see, so it is not kept: read the object again.'], 409, ['Idempotent-Replayed' => 'true']);
+        $apiKeys = new ApiKeyService($this->transport());
+        $members = new MemberService($this->transport());
+
+        $calls = [
+            'revoke' => static function () use ($apiKeys): void {
+                $apiKeys->revoke('7', 'revoke-7');
+            },
+            'remove' => static function () use ($members): void {
+                $members->remove('3', 'remove-3');
+            },
+            'update member' => static function () use ($members): void {
+                $members->update('3', ['role' => 'viewer'], 'role-3');
+            },
+            'update api key' => static function () use ($apiKeys): void {
+                $apiKeys->update('7', ['name' => 'Shop server'], 'name-7');
+            },
+        ];
+        $replayed = [];
+
+        foreach ($calls as $call => $send) {
+            try {
+                $send();
+                $this->fail("No exception was thrown by {$call}.");
+            } catch (ConflictException $exception) {
+                $replayed[$call] = $exception->wasReplayed();
+            }
+        }
+
+        $this->assertSame(['revoke' => false, 'remove' => false, 'update member' => true, 'update api key' => true], $replayed);
+        $this->assertCount(4, $this->http->requests);
+    }
+
+    public function test_a_conflict_carries_the_idempotency_key_the_request_was_sent_with(): void
+    {
+        $conflict = ['message' => 'This Idempotency-Key was already used for a different request.'];
+        $this->http->json($conflict, 409)->json($conflict, 409)->json($conflict, 409)->json(['message' => 'Conflict.'], 409);
+
+        $keys = [];
+
+        foreach ([
+            'made up' => fn () => $this->transport()->request('POST', '/v1/charges', [], ['asset' => 'BTC']),
+            'given' => fn () => $this->transport()->request('POST', '/v1/charges', [], ['asset' => 'BTC'], " order-1042\n"),
+            'retries off' => fn () => $this->transport(maxRetries: 0)->request('POST', '/v1/charges', [], ['asset' => 'BTC']),
+            'read' => fn () => $this->transport()->request('GET', '/v1/charges'),
+        ] as $case => $send) {
+            try {
+                $send();
+                $this->fail("No exception was thrown for the {$case} key.");
+            } catch (ConflictException $exception) {
+                $keys[$case] = $exception->idempotencyKey;
+            }
+        }
+
+        $this->assertSame([
+            'made up' => $this->http->requests[0]->getHeaderLine('Idempotency-Key'),
+            'given' => 'order-1042',
+            'retries off' => null,
+            'read' => null,
+        ], $keys);
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/', (string) $keys['made up']);
+        $this->assertFalse($this->http->requests[2]->hasHeader('Idempotency-Key'));
+        $this->assertCount(4, $this->http->requests);
+    }
+
+    public function test_a_conflict_made_without_an_idempotency_key_carries_none(): void
+    {
+        $exception = new ConflictException('Conflict.', new ApiResponse(409, [], '{"message":"Conflict."}'));
+
+        $this->assertNull($exception->idempotencyKey);
+        $this->assertSame(409, $exception->status);
+
+        $fromResponse = ApiException::fromResponse(new ApiResponse(409, [], ''));
+        $this->assertInstanceOf(ConflictException::class, $fromResponse);
+        $this->assertNull($fromResponse->idempotencyKey);
     }
 
     public function test_a_failure_to_send_is_not_retried_when_retries_are_off(): void
