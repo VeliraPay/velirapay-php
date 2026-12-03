@@ -47,7 +47,7 @@ final class Overview extends ApiResource
         public readonly int $paidCharges,
         /** How many charges are waiting to be paid. */
         public readonly int $pendingCharges,
-        /** How many payment links have the status active, those closed by their expiry or payment limit included. */
+        /** How many payment links a customer can pay on right now: active, not past their expiry and short of their payment limit. */
         public readonly int $activePaymentLinks,
         /** How many invoices are open. */
         public readonly int $openInvoices,

@@ -2,6 +2,11 @@
 
 All notable changes to this library are documented here. It follows [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- `paymentLinks->list()` takes `accepting_payments`: `true` for only the links a customer can pay on right now, `false` for only those that cannot (archived, past `expires_at` or at `max_payments`).
+- `Overview::$activePaymentLinks` counts the links a customer can pay on right now, as the API now does, rather than every link with the status active.
+
 ## 0.6.19 - 2026-12-02
 
 - `apiKeys->revoke()` and `members->remove()` return normally when repeated with the same idempotency key after their answer was lost, as the library's own retry does: the API keeps no answer for them and replies with a replayed conflict saying the first request succeeded, which threw a `ConflictException` though the key was revoked or the member removed. `update()` on both still throws it.

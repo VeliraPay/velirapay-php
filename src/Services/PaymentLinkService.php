@@ -61,7 +61,7 @@ final class PaymentLinkService extends Service
     /**
      * List payment links, newest first.
      *
-     * @param  array{status?: PaymentLinkStatus|string, search?: string, page?: int, per_page?: int}  $params
+     * @param  array{status?: PaymentLinkStatus|string, accepting_payments?: bool, search?: string, page?: int, per_page?: int}  $params
      * @return Page<PaymentLink>
      *
      * @throws ApiException
