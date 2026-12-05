@@ -28,9 +28,9 @@ final class Event extends ApiResource
         public readonly array $details,
         /** When it happened. */
         public readonly ?DateTimeImmutable $createdAt,
-        /** The charge the event is about, as it is now, without its timeline. */
+        /** The charge the event is about, as it stood when the event happened (as it is now for events recorded before the API kept snapshots), without its timeline. */
         public readonly ?Charge $charge,
-        /** The invoice the event is about. */
+        /** The invoice the event is about, as it stood when the event happened (as it is now for events recorded before the API kept snapshots). */
         public readonly ?Invoice $invoice,
     ) {
         parent::__construct($attributes);

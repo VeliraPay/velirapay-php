@@ -222,7 +222,7 @@ final class ChargeService extends Service
     }
 
     /**
-     * Pay a test-mode charge without coins, in full or by a chosen amount in the charge's coin.
+     * Pay a test-mode charge without coins, in full or by a chosen amount in the charge's coin, with no more decimal places than the coin has. On a charge that expired or was canceled, the payment arrives late, held for accept().
      *
      * @param  array{amount?: numeric-string|int|float|null}  $params
      *
