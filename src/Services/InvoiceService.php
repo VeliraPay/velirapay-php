@@ -86,7 +86,7 @@ final class InvoiceService extends Service
     }
 
     /**
-     * Void an open invoice so it can no longer be paid. The API answers 409 for one that is not open, or has an underpaid charge or a transfer still confirming.
+     * Void an open invoice so it can no longer be paid. The API answers 409 for one that is not open, or has a paid or underpaid charge or a transfer still confirming.
      *
      * @throws ApiException
      * @throws ConnectionException

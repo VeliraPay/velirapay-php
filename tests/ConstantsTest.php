@@ -56,7 +56,7 @@ final class ConstantsTest extends TestCase
 
     public function test_every_activity_action_is_named_the_newest_included(): void
     {
-        $this->assertCount(70, ActivityAction::cases());
+        $this->assertCount(68, ActivityAction::cases());
         $this->assertSame(ActivityAction::SecondFactorRequirementChanged, ActivityAction::from('team.second_factor_requirement_changed'));
         $this->assertSame(ActivityAction::SocialAccountDisconnected, ActivityAction::from('auth.social_disconnected'));
         $this->assertSame(ActivityAction::TeamCreated, ActivityAction::from('team.created'));
@@ -72,8 +72,6 @@ final class ConstantsTest extends TestCase
         $this->assertSame(ActivityAction::ClaudeUnlinked, ActivityAction::from('claude.unlinked'));
         $this->assertSame(ActivityAction::RefundRequested, ActivityAction::from('refund.requested'));
         $this->assertSame(ActivityAction::RefundCanceled, ActivityAction::from('refund.canceled'));
-        $this->assertSame(ActivityAction::AccountingConnected, ActivityAction::from('accounting.connected'));
-        $this->assertSame(ActivityAction::AccountingDisconnected, ActivityAction::from('accounting.disconnected'));
     }
 
     public function test_an_owner_is_never_given_through_the_api(): void

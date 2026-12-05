@@ -77,6 +77,4 @@ enum ActivityAction: string
     case PersonalDataExported = 'auth.data_exported';
     case ClaudeLinked = 'claude.linked';
     case ClaudeUnlinked = 'claude.unlinked';
-    case AccountingConnected = 'accounting.connected';
-    case AccountingDisconnected = 'accounting.disconnected';
 }
