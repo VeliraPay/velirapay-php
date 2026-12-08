@@ -173,7 +173,7 @@ $velirapay->charges->cancel('k3v9x2m7q8wz');
 $velirapay->charges->accept('k3v9x2m7q8wz');
 
 // Record a refund you sent from your own wallet. An underpaid charge or a late payment is accepted
-// first, and the network surcharge is never refundable.
+// first, and neither the network surcharge nor a processing fee the customer paid is ever refundable.
 $velirapay->charges->recordRefund('k3v9x2m7q8wz', [
     'amount' => '0.0005',
     'txid' => '7d1c5e9a…',
@@ -545,7 +545,7 @@ $account->termsUrl;
 $account->refundPolicyUrl;
 $account->acceptedAssets; // ['BTC', 'ETH', …], the coins it takes right now, in the key's mode
 $account->mode;           // "live" or "test"
-$account->checkout;      // appearance, coin_order, default_coin, success_url, cancel_url, success_message, hide_powered_by
+$account->checkout;      // appearance, processing_fee_paid_by, coin_order, default_coin, success_url, cancel_url, success_message, hide_powered_by
 $account->invoices;      // number_prefix, footer, show_business_details
 $account->checkoutLocale;
 $account->invoiceReminders;

@@ -85,7 +85,7 @@ final class ChargeService extends Service
 
     /**
      * Record a refund you sent the customer from your own wallet. An underpaid charge or a late payment is accepted first,
-     * and the network surcharge is never refundable; the API answers 422 otherwise.
+     * and neither the network surcharge nor a processing fee the customer paid is ever refundable; the API answers 422 otherwise.
      *
      * @param  array{amount: numeric-string|int|float, txid?: string|null, reason?: string|null}  $params
      *
