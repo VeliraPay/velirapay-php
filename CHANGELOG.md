@@ -2,7 +2,7 @@
 
 All notable changes to this library are documented here. It follows [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 0.6.20 - 2026-12-08
 
 - Your customer can pay the processing fee on top of the price: `FeePayer` (`merchant`, `customer`), `processing_fee_paid_by` on `charges->create()`, `paymentLinks->create()` and `update()` (null follows the account), `invoices->create()` and `account->update()`'s `checkout`, and `Charge::$processingSurcharge` and `$processingFeePaidBy`, `PaymentLink::$processingFeePaidBy`, `Invoice::$processingFeePaidBy` and `Account::$checkout['processing_fee_paid_by']`. `fiatAmount` stays the price; `assetAmount` includes the fee the customer pays, which is not refundable. Nothing changes for an account that does not ask: `merchant` is the default.
 - `paymentLinks->list()` takes `accepting_payments`: `true` for only the links a customer can pay on right now, `false` for only those that cannot (archived, past `expires_at` or at `max_payments`).
