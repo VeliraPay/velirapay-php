@@ -2,7 +2,7 @@
 
 All notable changes to this library are documented here. It follows [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 0.6.21 - 2026-12-08
 
 - `Asset::ZEC` (Zcash, on transparent addresses, live mode only) and `AddressNetwork::Zcash`, the `zcash` payout-address network, which takes a transparent `t1…` or `t3…` address or an exchange's `tex1…`; the API refuses shielded and unified addresses (`z…`, `u1…`). A coin in the enum is not necessarily on offer: `assets->list()` and `$account->acceptedAssets` say which can be paid right now.
 
