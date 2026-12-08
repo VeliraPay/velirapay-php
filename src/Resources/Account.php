@@ -24,7 +24,7 @@ final class Account extends ApiResource
      *
      * @param  array<string, mixed>  $attributes
      * @param  list<string>  $acceptedAssets
-     * @param  array{appearance?: string, coin_order?: list<string>, default_coin?: string|null, success_url?: string|null, cancel_url?: string|null, success_message?: string|null, hide_powered_by?: bool}  $checkout
+     * @param  array{appearance?: string, processing_fee_paid_by?: string, coin_order?: list<string>, default_coin?: string|null, success_url?: string|null, cancel_url?: string|null, success_message?: string|null, hide_powered_by?: bool}  $checkout
      * @param  array{number_prefix?: string|null, footer?: string|null, show_business_details?: bool}  $invoices
      */
     public function __construct(
@@ -72,7 +72,7 @@ final class Account extends ApiResource
         public readonly ?string $termsUrl = null,
         /** The merchant's refund policy. */
         public readonly ?string $refundPolicyUrl = null,
-        /** The checkout's appearance (a CheckoutAppearance value), coin order, default coin and defaults. */
+        /** The checkout's appearance (a CheckoutAppearance value), who pays the processing fee when a charge, payment link or invoice does not say (a FeePayer value), coin order, default coin and defaults. */
         public readonly array $checkout = [],
         /** The invoice numbering, footer and business details settings. */
         public readonly array $invoices = [],
@@ -125,6 +125,7 @@ final class Account extends ApiResource
             refundPolicyUrl: self::nullableString($data, 'refund_policy_url'),
             checkout: $checkout === [] ? [] : [
                 'appearance' => self::string($checkout, 'appearance', 'auto'),
+                'processing_fee_paid_by' => self::string($checkout, 'processing_fee_paid_by', 'merchant'),
                 'coin_order' => self::strings($checkout, 'coin_order'),
                 'default_coin' => self::nullableString($checkout, 'default_coin'),
                 'success_url' => self::nullableString($checkout, 'success_url'),

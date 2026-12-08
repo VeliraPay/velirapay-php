@@ -74,6 +74,8 @@ final class PaymentLink extends ApiResource
         public readonly ?DateTimeImmutable $updatedAt,
         /** Whether the checkout asks for the customer's billing details: their business name, tax or VAT number and billing address. */
         public readonly bool $collectBillingDetails = false,
+        /** One of the FeePayer values: who pays the processing fee on the link's payments, or null to follow the account's default as it is when each customer pays. */
+        public readonly ?string $processingFeePaidBy = null,
     ) {
         parent::__construct($attributes);
     }
@@ -123,6 +125,7 @@ final class PaymentLink extends ApiResource
             createdAt: self::date($data, 'created_at'),
             updatedAt: self::date($data, 'updated_at'),
             collectBillingDetails: self::bool($data, 'collect_billing_details'),
+            processingFeePaidBy: self::nullableString($data, 'processing_fee_paid_by'),
         );
     }
 

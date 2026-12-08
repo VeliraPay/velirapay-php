@@ -40,13 +40,13 @@ final class Charge extends ApiResource
         public readonly ?string $invoice,
         /** The merchant's description of the charge. */
         public readonly ?string $description,
-        /** What the customer owes, in fiat. */
+        /** The price, in fiat: what the customer owes before any processing fee they pay on top (see processingSurcharge). */
         public readonly string $fiatAmount,
         /** One of the Currency values: the fiat currency, such as "USD". */
         public readonly string $fiatCurrency,
         /** One of the Asset values: the coin and network paid with, such as "BTC" or "USDT". It can change once, when the charge's address was paid in the other coin it takes: see switchedFrom. */
         public readonly string $asset,
-        /** The exact amount of the coin to send; after a switch, of the coin that arrived. */
+        /** The exact amount of the coin to send, with any network surcharge and any processing fee the customer pays; after a switch, of the coin that arrived. */
         public readonly string $assetAmount,
         /** What has been credited so far, or null before anything arrived. */
         public readonly ?string $receivedAmount,
@@ -107,6 +107,10 @@ final class Charge extends ApiResource
         public readonly ?ProcessingTerms $processingTerms = null,
         /** When you accepted a short or late payment as paid, which is how the charge became paid; null for a charge the payment itself covered. */
         public readonly ?DateTimeImmutable $acceptedAt = null,
+        /** What of assetAmount the customer pays on top of the price for the processing fee, when processingFeePaidBy is customer: worked out from the rate in processingTerms so that what is left once the fee is taken is the whole price. Null while the merchant pays the fee. */
+        public readonly ?string $processingSurcharge = null,
+        /** One of the FeePayer values: who pays the processing fee on this charge, fixed when it was made. fiatAmount stays the price either way. */
+        public readonly string $processingFeePaidBy = 'merchant',
     ) {
         parent::__construct($attributes);
 
@@ -171,6 +175,8 @@ final class Charge extends ApiResource
             switchedFrom: self::object($data, 'switched_from', OriginalQuote::fromArray(...)),
             processingTerms: self::object($data, 'processing_terms', ProcessingTerms::fromArray(...)),
             acceptedAt: self::date($data, 'accepted_at'),
+            processingSurcharge: self::nullableString($data, 'processing_surcharge'),
+            processingFeePaidBy: self::string($data, 'processing_fee_paid_by', 'merchant'),
         );
     }
 

@@ -4,6 +4,7 @@ All notable changes to this library are documented here. It follows [Semantic Ve
 
 ## Unreleased
 
+- Your customer can pay the processing fee on top of the price: `FeePayer` (`merchant`, `customer`), `processing_fee_paid_by` on `charges->create()`, `paymentLinks->create()` and `update()` (null follows the account), `invoices->create()` and `account->update()`'s `checkout`, and `Charge::$processingSurcharge` and `$processingFeePaidBy`, `PaymentLink::$processingFeePaidBy`, `Invoice::$processingFeePaidBy` and `Account::$checkout['processing_fee_paid_by']`. `fiatAmount` stays the price; `assetAmount` includes the fee the customer pays, which is not refundable. Nothing changes for an account that does not ask: `merchant` is the default.
 - `paymentLinks->list()` takes `accepting_payments`: `true` for only the links a customer can pay on right now, `false` for only those that cannot (archived, past `expires_at` or at `max_payments`).
 - `Overview::$activePaymentLinks` counts the links a customer can pay on right now, as the API now does, rather than every link with the status active.
 - `events->list()` and `retrieve()` give an event's charge or invoice as it stood when the event happened, as its webhook did, for events recorded once the API keeps snapshots; older events, and the rare one whose snapshot could not be written, still give it as it is now. Nothing changes in the library.

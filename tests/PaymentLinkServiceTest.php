@@ -8,6 +8,7 @@ use DateTime;
 use DateTimeImmutable;
 use DateTimeZone;
 use VeliraPay\Enums\Asset;
+use VeliraPay\Enums\FeePayer;
 use VeliraPay\Enums\PricingType;
 use VeliraPay\Enums\QuestionType;
 use VeliraPay\Resources\PaymentLink;
@@ -118,6 +119,19 @@ final class PaymentLinkServiceTest extends TestCase
 
         $this->client()->paymentLinks->update('p4n8r2t6y1ua', ['collect_billing_details' => false]);
         $this->assertFalse(self::body($this->http->lastRequest())['collect_billing_details']);
+    }
+
+    public function test_a_payment_link_says_who_pays_the_processing_fee_and_can_follow_the_account_again(): void
+    {
+        $this->http->json(['data' => [...self::fixture('payment_link'), 'processing_fee_paid_by' => 'customer']], 201)->json(['data' => [...self::fixture('payment_link'), 'processing_fee_paid_by' => null]]);
+
+        $link = $this->client()->paymentLinks->create(['title' => 'Tip jar', 'pricing_type' => 'open', 'currency' => 'USD', 'processing_fee_paid_by' => FeePayer::Customer]);
+        $this->assertSame('customer', self::body($this->http->lastRequest())['processing_fee_paid_by']);
+        $this->assertSame(FeePayer::Customer->value, $link->processingFeePaidBy);
+
+        $link = $this->client()->paymentLinks->update('p4n8r2t6y1ua', ['processing_fee_paid_by' => null]);
+        $this->assertArrayHasKey('processing_fee_paid_by', self::body($this->http->lastRequest()));
+        $this->assertNull($link->processingFeePaidBy);
     }
 
     public function test_a_payment_link_from_before_billing_details_reads_them_as_off(): void

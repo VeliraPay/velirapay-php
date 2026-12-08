@@ -113,6 +113,8 @@ USDT and USDC on Ethereum have a minimum of their own, because paying one out co
 
 A coin with a `networkSurcharge`, such as USDT on Tron, asks the customer for that much more than the price, to pay for passing the payment on, so tell them before they choose it. VeliraPay keeps it: it is not part of your payout, and a refund cannot include it. A charge in such a coin counts it in `assetAmount` and gives it again as `$charge->networkSurcharge`.
 
+Your customer can pay VeliraPay's processing fee on top of the price instead of you. Pass `'processing_fee_paid_by' => FeePayer::Customer` to `charges->create()`, or set it on a payment link, an invoice or your account's `checkout`, where it is the default for everything that does not say. The charge then asks for the smallest amount that leaves you the whole price once the fee is taken, counts the difference in `assetAmount` and gives it as `$charge->processingSurcharge`; `fiatAmount` stays your price and `$charge->processingFeePaidBy` says who pays. Like the network surcharge, it is not refundable.
+
 Without `currency`, prices are in your account's default currency. The list is not paged: it is one page, whose `mode` is the key's mode and whose `currencies` are every currency prices can be asked in.
 
 ## Charges
@@ -735,6 +737,7 @@ Each set of values the API uses is an enum in `VeliraPay\Enums`, and every param
 | `ApiKeyPermission` | What a restricted API key may do, such as `ApiKeyPermission::ChargesRead` |
 | `ActivityAction` | What the activity log records, such as `ActivityAction::ApiKeyCreated` |
 | `CheckoutAppearance`, `CheckoutLocale` | `auto`, `light` and `dark`, and the checkout's languages, such as `CheckoutLocale::French` |
+| `FeePayer` | `merchant` and `customer`: who pays the processing fee |
 | `PlanName`, `AccountType` | `free` and `pro`, and `personal` and `organization` |
 | `BusinessType`, `Industry`, `MonthlyVolume` | The business details of an account |
 | `Mode` | `live` and `test` |

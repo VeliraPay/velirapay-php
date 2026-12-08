@@ -83,6 +83,8 @@ final class Invoice extends ApiResource
         public readonly ?Address $customerAddress = null,
         /** Whether the invoice's checkout asks the customer for their billing details. */
         public readonly bool $collectBillingDetails = false,
+        /** One of the FeePayer values: who pays the processing fee once the customer picks a coin, or null to follow the account's default when they pay. */
+        public readonly ?string $processingFeePaidBy = null,
     ) {
         parent::__construct($attributes);
     }
@@ -133,6 +135,7 @@ final class Invoice extends ApiResource
             customerTaxId: self::nullableString($data, 'customer_tax_id'),
             customerAddress: self::object($data, 'customer_address', Address::fromArray(...)),
             collectBillingDetails: self::bool($data, 'collect_billing_details'),
+            processingFeePaidBy: self::nullableString($data, 'processing_fee_paid_by'),
         );
     }
 

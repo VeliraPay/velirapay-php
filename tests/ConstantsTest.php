@@ -15,6 +15,7 @@ use VeliraPay\Enums\CheckoutAppearance;
 use VeliraPay\Enums\CheckoutLocale;
 use VeliraPay\Enums\Currency;
 use VeliraPay\Enums\EventType;
+use VeliraPay\Enums\FeePayer;
 use VeliraPay\Enums\MemberRole;
 use VeliraPay\Enums\PlanName;
 use VeliraPay\Enums\QuestionType;
@@ -36,6 +37,7 @@ final class ConstantsTest extends TestCase
         yield 'member roles' => [MemberRole::class, ['owner', 'admin', 'finance', 'support', 'viewer']];
         yield 'address networks' => [AddressNetwork::class, ['bitcoin', 'litecoin', 'dogecoin', 'bitcoincash', 'evm', 'bsc', 'base', 'arbitrum', 'polygon', 'tron', 'monero', 'solana']];
         yield 'checkout appearances' => [CheckoutAppearance::class, ['auto', 'light', 'dark']];
+        yield 'fee payers' => [FeePayer::class, ['merchant', 'customer']];
         yield 'webhook delivery statuses' => [WebhookDeliveryStatus::class, ['pending', 'succeeded', 'failed']];
         yield 'plan names' => [PlanName::class, ['free', 'pro']];
         yield 'account types' => [AccountType::class, ['personal', 'organization']];

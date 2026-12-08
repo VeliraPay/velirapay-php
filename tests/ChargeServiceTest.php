@@ -9,6 +9,7 @@ use DateTimeZone;
 use PHPUnit\Framework\Attributes\DataProvider;
 use VeliraPay\Enums\Asset;
 use VeliraPay\Enums\ChargeStatus;
+use VeliraPay\Enums\FeePayer;
 use VeliraPay\Enums\RefundRequestStatus;
 use VeliraPay\Exceptions\InvalidArgumentException;
 use VeliraPay\Resources\Charge;
@@ -186,6 +187,40 @@ final class ChargeServiceTest extends TestCase
         $this->assertSame(Asset::USDT_TRON->value, $charge->asset);
         $this->assertSame('152.5', $charge->assetAmount);
         $this->assertSame('2.5', $charge->networkSurcharge);
+    }
+
+    public function test_a_charge_reads_the_processing_fee_the_customer_pays_on_top_of_the_price(): void
+    {
+        $this->http->json(['data' => [
+            'asset' => 'LTC',
+            'fiat_amount' => '150.00',
+            'fiat_currency' => 'USD',
+            'exchange_rate' => '80',
+            'asset_amount' => '1.90839695',
+            'processing_surcharge' => '0.03339695',
+            'processing_fee_paid_by' => 'customer',
+        ] + self::fixture('legacy_charge')])->json(['data' => self::fixture('legacy_charge')]);
+
+        $charge = $this->client()->charges->retrieve('k3v9x2m7q8wz');
+
+        $this->assertSame('150.00', $charge->fiatAmount);
+        $this->assertSame('1.90839695', $charge->assetAmount);
+        $this->assertSame('0.03339695', $charge->processingSurcharge);
+        $this->assertSame(FeePayer::Customer->value, $charge->processingFeePaidBy);
+
+        $older = $this->client()->charges->retrieve('k3v9x2m7q8wz');
+
+        $this->assertNull($older->processingSurcharge);
+        $this->assertSame(FeePayer::Merchant->value, $older->processingFeePaidBy);
+    }
+
+    public function test_a_charge_can_have_the_customer_pay_the_processing_fee(): void
+    {
+        $this->http->json(['data' => self::fixture('legacy_charge')], 201);
+
+        $this->client()->charges->create(['asset' => Asset::LTC, 'amount' => '150.00', 'currency' => 'USD', 'processing_fee_paid_by' => FeePayer::Customer]);
+
+        $this->assertSame('customer', self::body($this->http->lastRequest())['processing_fee_paid_by']);
     }
 
     public function test_a_charge_quoted_again_in_the_coin_that_arrived_keeps_its_first_quote(): void
