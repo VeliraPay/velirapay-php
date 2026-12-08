@@ -7,7 +7,7 @@ namespace VeliraPay\Enums;
 /**
  * A coin on one particular network, such as USDT on Ethereum or USDT_TRON on Tron.
  *
- * Not every coin can be paid in at any time: the account lists the ones it accepts right now. BNB Chain, Base, Arbitrum One and Polygon have no test mode, so their coins can only be used with a live key.
+ * Not every coin can be paid in at any time: the account lists the ones it accepts right now. BNB Chain, Base, Arbitrum One, Polygon and Zcash have no test mode, so their coins can only be used with a live key.
  */
 enum Asset: string
 {
@@ -15,6 +15,7 @@ enum Asset: string
     case LTC = 'LTC';
     case DOGE = 'DOGE';
     case BCH = 'BCH';
+    case ZEC = 'ZEC';
     case ETH = 'ETH';
     case XMR = 'XMR';
     case SOL = 'SOL';

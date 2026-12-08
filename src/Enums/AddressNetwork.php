@@ -13,6 +13,7 @@ enum AddressNetwork: string
     case Litecoin = 'litecoin';
     case Dogecoin = 'dogecoin';
     case BitcoinCash = 'bitcoincash';
+    case Zcash = 'zcash';
     case Evm = 'evm';
     case Bsc = 'bsc';
     case Base = 'base';

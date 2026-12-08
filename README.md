@@ -626,7 +626,7 @@ $velirapay->payoutAddresses->update(AddressNetwork::Bitcoin, ['address' => 'bc1q
 $velirapay->payoutAddresses->delete(AddressNetwork::Evm); // its payouts wait for a new address
 ```
 
-There is one address per network family: `evm` serves Ethereum and its tokens, while BNB Chain, Base, Arbitrum One and Polygon each have their own. With one entry per network, this `list()` returns a plain array rather than a page. Changing one needs the sensitive `payout_addresses:write` permission and an owner switching on "Let API keys and AI apps change payout addresses" under Payment settings, which `$account->apiPayoutAddressChanges` reads. Owners and admins are emailed about every change, and payouts to a new address wait 48 hours once the account has been paid out.
+There is one address per network family: `evm` serves Ethereum and its tokens, while BNB Chain, Base, Arbitrum One and Polygon each have their own. Zcash is paid out to a transparent address alone: `t1…`, `t3…` or an exchange's `tex1…`, never a shielded or unified one. With one entry per network, this `list()` returns a plain array rather than a page. Changing one needs the sensitive `payout_addresses:write` permission and an owner switching on "Let API keys and AI apps change payout addresses" under Payment settings, which `$account->apiPayoutAddressChanges` reads. Owners and admins are emailed about every change, and payouts to a new address wait 48 hours once the account has been paid out.
 
 ### API keys, members and Pro
 
@@ -999,7 +999,7 @@ $velirapay->charges->simulate('k3v9x2m7q8wz');
 $velirapay->charges->simulate('k3v9x2m7q8wz', ['amount' => '0.001']); // less than is due, to try an underpayment
 ```
 
-BNB Chain, Base, Arbitrum One and Polygon have no test mode, so their coins can only be used with a live key; `assets->list()` with a test key shows what test mode takes.
+BNB Chain, Base, Arbitrum One, Polygon and Zcash have no test mode, so their coins can only be used with a live key; `assets->list()` with a test key shows what test mode takes.
 
 Every key starts with `vp_live_` or `vp_test_`, and the client throws an `InvalidArgumentException` for any other, which the API would refuse.
 

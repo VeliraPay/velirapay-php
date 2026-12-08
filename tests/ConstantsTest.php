@@ -34,8 +34,9 @@ final class ConstantsTest extends TestCase
     public static function valueSets(): iterable
     {
         yield 'currencies' => [Currency::class, ['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'CHF', 'TRY']];
+        yield 'assets' => [Asset::class, ['BTC', 'LTC', 'DOGE', 'BCH', 'ZEC', 'ETH', 'XMR', 'SOL', 'BNB', 'TRX', 'USDT', 'USDC', 'USDT_TRON', 'USDC_BASE', 'USDC_POLYGON', 'USDT_BSC', 'USDC_BSC', 'USDT_POLYGON', 'USDT_ARBITRUM', 'USDC_ARBITRUM', 'ETH_BASE', 'ETH_ARBITRUM', 'POL', 'USDT_SOLANA', 'USDC_SOLANA']];
         yield 'member roles' => [MemberRole::class, ['owner', 'admin', 'finance', 'support', 'viewer']];
-        yield 'address networks' => [AddressNetwork::class, ['bitcoin', 'litecoin', 'dogecoin', 'bitcoincash', 'evm', 'bsc', 'base', 'arbitrum', 'polygon', 'tron', 'monero', 'solana']];
+        yield 'address networks' => [AddressNetwork::class, ['bitcoin', 'litecoin', 'dogecoin', 'bitcoincash', 'zcash', 'evm', 'bsc', 'base', 'arbitrum', 'polygon', 'tron', 'monero', 'solana']];
         yield 'checkout appearances' => [CheckoutAppearance::class, ['auto', 'light', 'dark']];
         yield 'fee payers' => [FeePayer::class, ['merchant', 'customer']];
         yield 'webhook delivery statuses' => [WebhookDeliveryStatus::class, ['pending', 'succeeded', 'failed']];

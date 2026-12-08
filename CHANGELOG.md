@@ -2,6 +2,10 @@
 
 All notable changes to this library are documented here. It follows [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- `Asset::ZEC` (Zcash, on transparent addresses, live mode only) and `AddressNetwork::Zcash`, the `zcash` payout-address network, which takes a transparent `t1…` or `t3…` address or an exchange's `tex1…`; the API refuses shielded and unified addresses (`z…`, `u1…`). A coin in the enum is not necessarily on offer: `assets->list()` and `$account->acceptedAssets` say which can be paid right now.
+
 ## 0.6.20 - 2026-12-08
 
 - Your customer can pay the processing fee on top of the price: `FeePayer` (`merchant`, `customer`), `processing_fee_paid_by` on `charges->create()`, `paymentLinks->create()` and `update()` (null follows the account), `invoices->create()` and `account->update()`'s `checkout`, and `Charge::$processingSurcharge` and `$processingFeePaidBy`, `PaymentLink::$processingFeePaidBy`, `Invoice::$processingFeePaidBy` and `Account::$checkout['processing_fee_paid_by']`. `fiatAmount` stays the price; `assetAmount` includes the fee the customer pays, which is not refundable. Nothing changes for an account that does not ask: `merchant` is the default.
