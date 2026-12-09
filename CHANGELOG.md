@@ -2,6 +2,11 @@
 
 All notable changes to this library are documented here. It follows [Semantic Versioning](https://semver.org).
 
+## 0.6.22 - 2026-12-09
+
+- `ActivityAction::RefundHashReleased` (`refund.hash_released`), logged when a refund request lets go of the transaction hash it was given because that hash came to stand for a payment, a payout or another refund of the account, so the refund waits for its transfer again.
+- Doc comments and the README say what a replayed conflict from `apiKeys->update()` and `members->update()` means: the API keeps no answer to either, since who may make the change is decided on every request, so a retry after a lost answer throws a `ConflictException` whose `wasReplayed()` is `true`. The change was made then, so read the key or the member again with `list()` rather than revoking the key or repeating the change. Nothing changes at runtime.
+
 ## 0.6.21 - 2026-12-08
 
 - `Asset::ZEC` (Zcash, on transparent addresses, live mode only) and `AddressNetwork::Zcash`, the `zcash` payout-address network, which takes a transparent `t1…` or `t3…` address or an exchange's `tex1…`; the API refuses shielded and unified addresses (`z…`, `u1…`). A coin in the enum is not necessarily on offer: `assets->list()` and `$account->acceptedAssets` say which can be paid right now.
