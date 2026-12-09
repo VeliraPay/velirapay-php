@@ -38,6 +38,7 @@ enum ActivityAction: string
     case RefundRecorded = 'refund.recorded';
     case RefundRequested = 'refund.requested';
     case RefundCanceled = 'refund.canceled';
+    case RefundHashReleased = 'refund.hash_released';
     case InvoiceVoided = 'invoice.voided';
     case PlanPaymentStarted = 'plan.payment_started';
     case SubscriptionCanceled = 'plan.subscription_canceled';

@@ -46,6 +46,7 @@ final class MemberService extends Service
 
     /**
      * Give a member the role admin, finance, support or viewer, on a key that acts for a current owner. An owner is never changed this way.
+     * The API keeps no answer for it, since who may make the change is decided on every request: repeated with the same idempotency key, as the library's retry after a lost answer is, it throws a ConflictException whose wasReplayed() is true. The role was changed then, so read the member again with list() rather than repeating the change.
      *
      * @param  array{role: MemberRole|string}  $params
      *

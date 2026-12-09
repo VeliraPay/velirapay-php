@@ -60,6 +60,7 @@ final class ApiKeyService extends Service
 
     /**
      * Change a key's name, permissions or allowed_ips, only those given; null permissions gives full access and null allowed_ips anywhere.
+     * The API keeps no answer for it, since who may make the change is decided on every request: repeated with the same idempotency key, as the library's retry after a lost answer is, it throws a ConflictException whose wasReplayed() is true. The change was made then, so read the key again with list() rather than revoking it or repeating the change.
      *
      * @param  array{name?: string, permissions?: list<ApiKeyPermission|string>|null, allowed_ips?: list<string>|null}  $params
      *
