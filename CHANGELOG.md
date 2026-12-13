@@ -2,6 +2,12 @@
 
 All notable changes to this library are documented here. It follows [Semantic Versioning](https://semver.org).
 
+## 0.6.23 - 2026-12-13
+
+- `Charge::$paymentRequestQueued` says how the payment email of a charge created with `send_email` went: `true` once the queue has it, `false` when the charge was created but the queue would not take the email, so share the checkout URL or call `charges->send()` with the same id, and `null` when the API gives no outcome, as for a charge created without `send_email`. Queue acceptance does not confirm delivery to the inbox.
+- A raw `request()` whose path already carries a query string keeps it: its parameters are added after the ones in the path, where they used to follow a second `?`.
+- Doc comments and the README follow the API. `invoices->send()` asks for the email, which VeliraPay tries again when the queue cannot take it: `sentAt` stays `null` meanwhile, and `send()` throws a `RateLimitException` while a retry is pending. `charges->send()` needs a charge whose rate lock has not ended. The overview's `volume` is the quoted total of the charges paid in the reporting currency, while `paidCharges` and `conversionRatePercent` cover the charges created in the period in every currency. A top-up to an underpaid charge counts on time when it is seen before `expires_at` or mined no later than an hour after it.
+
 ## 0.6.22 - 2026-12-09
 
 - `ActivityAction::RefundHashReleased` (`refund.hash_released`), logged when a refund request lets go of the transaction hash it was given because that hash came to stand for a payment, a payout or another refund of the account, so the refund waits for its transfer again.
