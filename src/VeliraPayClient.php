@@ -97,7 +97,7 @@ final class VeliraPayClient
     public readonly WebhookEndpointService $webhookEndpoints;
 
     /**
-     * The overview: the dashboard's figures for the last 30 days.
+     * The account's 30-day overview.
      */
     public readonly OverviewService $overview;
 

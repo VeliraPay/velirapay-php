@@ -137,14 +137,19 @@ $charge = $velirapay->charges->create([
     'success_url' => 'https://example.com/orders/1042', // a button back once they have paid
     'cancel_url' => 'https://example.com/cart',         // a link back from the checkout
     'success_message' => 'Thank you, your licence is on its way.', // on the page and in the receipt
-    'send_email' => true,                               // email them the payment page straight away
+    // 'send_email' => true, // In test mode, use an account member's email before enabling this.
 ]);
 
 // For one of your payment links: the currency comes from the link, and so does the price when it is fixed.
 $charge = $velirapay->charges->create(['payment_link' => 'p4n8r2t6y1ua', 'asset' => 'ETH']);
 
 // With one of your coupons: fiatAmount is the lower price, and discountAmount what the coupon took off.
-$charge = $velirapay->charges->create(['payment_link' => 'p4n8r2t6y1ua', 'asset' => 'ETH', 'coupon' => 'SPRING10']);
+$charge = $velirapay->charges->create([
+    'payment_link' => 'p4n8r2t6y1ua',
+    'asset' => 'ETH',
+    'coupon' => 'SPRING10',
+    'customer' => ['email' => 'ada@example.com'], // required for a once-per-customer coupon
+]);
 $charge->coupon;          // "SPRING10"
 $charge->discountAmount;  // "15.00"
 
@@ -202,7 +207,9 @@ foreach ($velirapay->charges->refundRequests('k3v9x2m7q8wz')->data as $refundReq
 
 Every refund request call needs the `charges:refund` permission, reads included. A recorded refund carries its credit note's `number` and `creditNoteUrl`, its `fiatAmount` at the charge's locked rate, and `confirmedOnChainAt`, which is `null` when it was recorded on your word.
 
-`send()` needs a customer email and only works while the charge is pending, or it throws a `ConflictException`. Creating a charge with `send_email` but no customer email throws a `ValidationException` on `customer_email` and creates nothing. A charge can be emailed once every 10 minutes, and the emails count towards the limits under [Invoices](#invoices). In test mode, charge emails can only go to members of your account.
+`send()` requires a pending charge with a customer email and a future `expiresAt`. Otherwise it throws a `ConflictException`. Creating a charge with `send_email` but no customer email throws a `ValidationException` on `customer_email` and creates nothing. A charge can be emailed once every 10 minutes, and the emails count towards the limits under [Invoices](#invoices). In test mode, charge emails can only go to members of your account.
+
+If `paymentRequestQueued` is `false`, the charge was created but the queue rejected the payment email. Share the checkout URL or retry `send()` with the same charge ID. Queue acceptance does not confirm inbox delivery.
 
 `asset` takes a `VeliraPay\Enums\Asset` case or its value, such as `'BTC'`. The enum lists every coin the API knows, but not all of them can be paid in at any given time: a coin is only offered while VeliraPay can also pay it out, and a network can be switched off. `$account->acceptedAssets` lists the coins your account takes right now ([Your account](#your-account)); a charge in any other coin throws a `ValidationException`.
 
@@ -341,15 +348,16 @@ $invoice = $velirapay->invoices->create([
     'expires_at' => new DateTimeImmutable('+30 days'), // optional: no new payment after this
     'success_url' => 'https://example.com/orders/1042',
     'success_message' => 'Thank you, we will be in touch.', // on the page and in the receipt
-    'send_email' => true,
 ]);
 
 echo $invoice->number;    // INV-0042
 echo $invoice->hostedUrl;
 
 $invoice = $velirapay->invoices->retrieve($invoice->id);
-$velirapay->invoices->send($invoice->id); // email it, or send a reminder
-$velirapay->invoices->void($invoice->id);
+
+// Separate actions. In test mode, replace grace@example.com with an account member's email before sending.
+// $velirapay->invoices->send($invoice->id);
+// $velirapay->invoices->void($invoice->id);
 
 $overdue = $velirapay->invoices->list(['overdue' => true]);
 $hers = $velirapay->invoices->list(['search' => 'grace@example.com']);
@@ -363,6 +371,8 @@ An invoice names its customer by `customer_name`, `customer_email` or both, or `
 
 An invoice can be emailed once every 10 minutes, and an account can send 100 emails to customers an hour, or 10 until one of its owner's accounts has been paid in live mode: invoices, charges emailed to their customers and refund notices together, shared with the other accounts its owner owns. Past either limit, `send()` throws a `RateLimitException` whose `retryAfter()` says how many seconds to wait, and `create()` with `send_email` throws it and creates nothing. In test mode, invoices are only emailed to members of your account: anyone else is refused with a `ValidationException` on `customer_email`, by `send()` as by `create()` with `send_email`.
 
+To request the first email at creation, set `send_email` to `true` and skip the separate `send()` call. VeliraPay sets `$invoice->sentAt` and raises `invoice.sent` when the queue accepts the first email. A reminder raises the event again and leaves `sentAt` unchanged. If the queue is unavailable, the request can succeed with `sentAt` still `null`. VeliraPay retries automatically. Check the email status in the dashboard. While a retry is pending, `send()` throws a `RateLimitException` with `retryAfter()`.
+
 ## Coupons
 
 A coupon takes a percentage or a fixed amount off a payment. Customers type its code on the hosted checkout of a payment link, you add it to the link's URL so it is already applied (`https://velirapay.com/pay/p4n8r2t6y1ua?coupon=SPRING10`), or you pass it as `coupon` when you [create a charge](#charges).
@@ -374,7 +384,7 @@ $coupon = $velirapay->coupons->create([
     'max_redemptions' => 100,      // an open charge holds a use until it is paid, expires or is canceled
     'once_per_customer' => true,   // the customer's email is then required to use it
     'payment_links' => ['p4n8r2t6y1ua'], // empty for every link, and charges made without one
-    'expires_at' => '2026-12-31',  // a bare date ends at 23:59:59 UTC
+    'expires_at' => (new DateTimeImmutable('+30 days'))->format('Y-m-d'), // ends at 23:59:59 UTC
 ]);
 
 $coupon->id;              // "SPRING10": the code is the id, and is matched in any case
@@ -587,13 +597,17 @@ $velirapay->account->updatePaymentSettings([
 
 ### Overview and activity
 
+`volume`, `volumeChangePercent` and daily `volume` use the quoted prices of charges paid in the reporting currency, grouped by payment date. Dashboard volume uses actual receipts, so a short or excess payment can make the totals differ.
+
+`paidCharges` and `conversionRatePercent` cover charges **created** during the period across all currencies. Conversion is the percentage paid among paid, expired and canceled charges, or `null` if there are none. Each day's `paidCharges` counts payments that day in the reporting currency.
+
 ```php
-$overview = $velirapay->overview->retrieve(); // the dashboard's last 30 days; needs overview:read
-$overview->volume;                             // in $overview->currency
-$overview->volumeChangePercent;                // against the 30 days before; null when nothing was paid then
+$overview = $velirapay->overview->retrieve(); // last 30 days, requires overview:read
+$overview->volume;                             // quoted total in $overview->currency
+$overview->volumeChangePercent;                // null if the prior 30 days had zero quoted volume
 $overview->sentVolume;                         // what the payouts confirmed in the period came to
 $overview->paidCharges;
-$overview->conversionRatePercent;              // the share of paid, expired and canceled charges paid; null when none
+$overview->conversionRatePercent;
 $overview->period->from;                       // the first day the figures cover, and ->to the last
 $overview->funnel->abandoned;                  // attempts to pay that ended before anything arrived, beside started, paid, waiting, incomplete and ->assets per coin
 $overview->attention->underpaidCharges;        // what needs a person now, beside latePayments, payoutsWaitingForAddress and failingWebhookEndpoints
@@ -899,7 +913,7 @@ Some things to know:
 - **Modes.** A test-mode charge is announced to the endpoints added in test mode, and a live one to the live ones, so an endpoint hears of one mode only. If one URL serves both, compare `$event->mode` with the mode of the key your shop uses, `$velirapay->mode()?->value`, and leave the other mode's events alone; keep handling test mode while you try your integration with a `vp_test_` key.
 - **Signatures expire.** A signature more than 5 minutes from the current time is rejected, which stops an intercepted delivery from being replayed. Change the limit with the non-negative `tolerance` argument; `0` explicitly disables the age check.
 
-`charge.payment_detected` arrives as soon as a transfer to a charge is seen on-chain, before it is confirmed; `charge.late_payment` when one reaches a charge that already expired, was canceled or was paid, or tops up an underpaid charge after its rate lock ended, which is announced once it has confirmed. A late payment to an expired, canceled or underpaid charge waits for you to accept it; one on top of a paid charge is counted automatically. Both carry that transfer as `$event->transaction` (`txid`, `amount`, `confirmations`, `requiredConfirmations`, `credited`, `explorerUrl`, `seenAt`); for every other event it is `null`. A late payment in the other coin of a Tron address comes with the charge already quoted again in that coin, and `$event->charge->switchedFrom` holding the first quote ([Charges](#charges)), so read the coin and amounts from each payload rather than from the charge you created.
+`charge.payment_detected` arrives as soon as a transfer to a charge is seen on-chain, before it is confirmed. `charge.late_payment` arrives when funds reach an expired, canceled or paid charge, or when a late top-up to an underpaid charge confirms. A top-up seen before `expires_at` or mined no later than one hour after it still counts on time. A late payment to an expired, canceled or underpaid charge waits for you to accept it; one on top of a paid charge is counted automatically. Both carry that transfer as `$event->transaction` (`txid`, `amount`, `confirmations`, `requiredConfirmations`, `credited`, `explorerUrl`, `seenAt`); for every other event it is `null`. A late payment in the other coin of a Tron address comes with the charge already quoted again in that coin, and `$event->charge->switchedFrom` holding the first quote ([Charges](#charges)), so read the coin and amounts from each payload rather than from the charge you created.
 
 `payout.sent` arrives when your share of a paid charge has been broadcast, and `payout.confirmed` when the chain has confirmed it. Both carry the charge as `$event->charge` and the payout as `$event->payout`, the same object `$velirapay->payouts->retrieve()` returns; for every other event it is `null`. Book the money on `payout.confirmed`: a broadcast payout can still be dropped or fail and go out again, so `payout.sent` can arrive more than once for a charge. `networkFee` on `payout.sent` can be the most the chain may charge, where `payout.confirmed` has what it took, and a USDT or USDC payout left unmined bids again under a new `payoutTxid`, so the one that counts is the one in `payout.confirmed`.
 

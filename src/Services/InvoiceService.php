@@ -76,7 +76,8 @@ final class InvoiceService extends Service
     }
 
     /**
-     * Email an open invoice to its customer, as a reminder when it was sent before. An invoice without a customer email is refused on customer_email, and one that is no longer open or has expired with a conflict.
+     * Request an invoice email or reminder. A pending queue retry leaves sentAt unchanged.
+     * Missing email, closed or expired invoices and pending retries return 422, 409 and 429 respectively.
      *
      * @throws ApiException
      * @throws ConnectionException

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace VeliraPay\Resources;
 
 /**
- * The dashboard's figures for the last 30 days, and what needs attention now.
+ * The account's 30-day overview and what needs attention now.
  */
 final class Overview extends ApiResource
 {
@@ -41,9 +41,9 @@ final class Overview extends ApiResource
         array $attributes,
         /** The Currency value the amounts are in. */
         public readonly string $currency,
-        /** What was paid in the period. */
+        /** Quoted total of charges paid in the reporting currency during the period. */
         public readonly string $volume,
-        /** How many charges created in the period are now paid, in every currency; not the sum of the daily paidCharges. */
+        /** Charges created during the period across all currencies that are now paid. */
         public readonly int $paidCharges,
         /** How many charges are waiting to be paid. */
         public readonly int $pendingCharges,
@@ -53,11 +53,11 @@ final class Overview extends ApiResource
         public readonly int $openInvoices,
         /** How many open invoices are past due. */
         public readonly int $overdueInvoices,
-        /** How the volume changed against the 30 days before, in percent; null when nothing was paid then. */
+        /** Percentage change in quoted volume, or null if the previous 30 days had zero quoted volume. */
         public readonly ?float $volumeChangePercent = null,
         /** What the payouts confirmed in the period came to, at their charges' locked rates. */
         public readonly string $sentVolume = '0',
-        /** Of the period's charges that were paid, expired or canceled, the share paid, in percent; null when there were none. */
+        /** Percentage paid among paid, expired and canceled charges created in the period across all currencies, or null if none. */
         public readonly ?float $conversionRatePercent = null,
         ?OverviewPeriod $period = null,
         ?OverviewFunnel $funnel = null,

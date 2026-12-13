@@ -111,6 +111,8 @@ final class Charge extends ApiResource
         public readonly ?string $processingSurcharge = null,
         /** One of the FeePayer values: who pays the processing fee on this charge, fixed when it was made. fiatAmount stays the price either way. */
         public readonly string $processingFeePaidBy = 'merchant',
+        /** Whether the requested payment email was queued, or null when no outcome was returned. */
+        public readonly ?bool $paymentRequestQueued = null,
     ) {
         parent::__construct($attributes);
 
@@ -177,6 +179,7 @@ final class Charge extends ApiResource
             acceptedAt: self::date($data, 'accepted_at'),
             processingSurcharge: self::nullableString($data, 'processing_surcharge'),
             processingFeePaidBy: self::string($data, 'processing_fee_paid_by', 'merchant'),
+            paymentRequestQueued: self::nullableBool($data, 'payment_request_queued'),
         );
     }
 
@@ -221,7 +224,7 @@ final class Charge extends ApiResource
     }
 
     /**
-     * Determine whether the charge can still be paid.
+     * Determine whether the status is pending or underpaid, even if the rate lock has ended.
      */
     public function isOpen(): bool
     {

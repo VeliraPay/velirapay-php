@@ -48,6 +48,13 @@ final class ContractTest extends TestCase
         }
     }
 
+    public function test_a_created_charge_reports_that_its_payment_request_was_queued(): void
+    {
+        $charge = Charge::fromArray(self::fixture('contract/charge_created'));
+
+        $this->assertTrue($charge->paymentRequestQueued);
+    }
+
     #[DataProvider('corpus')]
     public function test_every_field_the_server_sends_reaches_a_typed_property(string $name): void
     {
@@ -80,7 +87,7 @@ final class ContractTest extends TestCase
             'activity' => Activity::fromArray($document),
             'api_key' => ApiKey::fromArray($document),
             'asset' => SupportedAsset::fromArray($document),
-            'charge' => Charge::fromArray($document),
+            'charge', 'charge_created' => Charge::fromArray($document),
             'coupon' => Coupon::fromArray($document),
             'event' => Event::fromArray($document),
             'invitation' => Invitation::fromArray($document),

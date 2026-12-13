@@ -34,11 +34,12 @@ final class ChargeServiceTest extends TestCase
         $this->assertSame('order-1042', $request->getHeaderLine('Idempotency-Key'));
         $this->assertSame(['asset' => 'BTC', 'amount' => '150.00', 'currency' => 'EUR', 'metadata' => ['order_id' => '1042']], self::body($request));
         $this->assertSame('k3v9x2m7q8wz', $charge->id);
+        $this->assertNull($charge->paymentRequestQueued);
     }
 
     public function test_a_charge_is_created_with_everything_already_known(): void
     {
-        $this->http->json(['data' => [...self::fixture('legacy_charge'), 'success_url' => 'https://example.com/orders/1042', 'cancel_url' => 'https://example.com/cart', 'success_message' => 'Thank you.']], 201);
+        $this->http->json(['data' => [...self::fixture('legacy_charge'), 'success_url' => 'https://example.com/orders/1042', 'cancel_url' => 'https://example.com/cart', 'success_message' => 'Thank you.', 'payment_request_queued' => false]], 201);
 
         $charge = $this->client()->charges->create([
             'asset' => 'BTC',
@@ -54,6 +55,7 @@ final class ChargeServiceTest extends TestCase
         $body = self::body($this->http->lastRequest());
         $this->assertSame([['label' => 'Company', 'value' => 'Analytical Engines']], $body['custom_fields']);
         $this->assertTrue($body['send_email']);
+        $this->assertFalse($charge->paymentRequestQueued);
         $this->assertSame('https://example.com/orders/1042', $charge->successUrl);
         $this->assertSame('https://example.com/cart', $charge->cancelUrl);
         $this->assertSame('Thank you.', $charge->successMessage);

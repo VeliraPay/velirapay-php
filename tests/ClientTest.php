@@ -168,6 +168,15 @@ final class ClientTest extends TestCase
         $this->assertSame($response, $client->lastResponse());
     }
 
+    public function test_raw_get_parameters_preserve_filters_already_in_the_path(): void
+    {
+        $this->http->json(self::listResponse([]));
+
+        $this->client()->request('GET', '/v1/charges?search=Order%201042', ['status' => ChargeStatus::Paid, 'page' => 2]);
+
+        $this->assertSame('search=Order%201042&status=paid&page=2', $this->http->lastRequest()->getUri()->getQuery());
+    }
+
     public function test_replayed_responses_are_recognised(): void
     {
         $client = $this->client();

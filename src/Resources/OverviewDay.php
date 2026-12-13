@@ -20,11 +20,11 @@ final class OverviewDay extends ApiResource
         array $attributes,
         /** The day, as midnight UTC. */
         public readonly ?DateTimeImmutable $date,
-        /** What was paid that day, in the overview's currency. */
+        /** Quoted total of charges paid that day in the reporting currency. */
         public readonly string $volume,
         /** What the payouts confirmed that day came to, at their charges' locked rates. */
         public readonly string $sentVolume,
-        /** How many charges were paid that day. */
+        /** Charges paid that day in the reporting currency. */
         public readonly int $paidCharges,
     ) {
         parent::__construct($attributes);

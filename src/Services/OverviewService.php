@@ -14,7 +14,7 @@ use VeliraPay\Resources\Overview;
 final class OverviewService extends Service
 {
     /**
-     * Retrieve the dashboard's figures for the last 30 days, in the API key's mode.
+     * Retrieve the account's 30-day overview in the API key's mode.
      *
      * @throws ApiException
      * @throws ConnectionException

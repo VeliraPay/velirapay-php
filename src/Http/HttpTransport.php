@@ -149,16 +149,16 @@ final class HttpTransport
     private function send(string $method, string $path, array $query, ?array $body, ?string $idempotencyKey): ApiResponse
     {
         $uri = rtrim($this->baseUrl, '/').'/'.ltrim($path, '/');
-        $query = array_filter(self::normalize($query), static fn (mixed $value): bool => $value !== null);
-
-        if ($query !== []) {
-            $uri .= '?'.http_build_query($query, '', '&', PHP_QUERY_RFC3986);
-        }
-
         $request = $this->requestFactory->createRequest($method, $uri)
             ->withHeader('Authorization', 'Bearer '.$this->apiKey)
             ->withHeader('Accept', 'application/json')
             ->withHeader('User-Agent', $this->userAgent);
+
+        $params = http_build_query(self::normalize($query), '', '&', PHP_QUERY_RFC3986);
+        if ($params !== '') {
+            $existing = rtrim($request->getUri()->getQuery(), '&');
+            $request = $request->withUri($request->getUri()->withQuery($existing === '' ? $params : $existing.'&'.$params));
+        }
 
         if ($body !== null) {
             $request = $request

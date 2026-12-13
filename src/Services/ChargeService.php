@@ -199,7 +199,7 @@ final class ChargeService extends Service
     }
 
     /**
-     * Email the customer the payment page of a pending charge.
+     * Email the customer the payment page of a pending charge before its rate lock ends.
      *
      * @throws ApiException
      * @throws ConnectionException

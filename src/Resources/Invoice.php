@@ -49,7 +49,7 @@ final class Invoice extends ApiResource
         public readonly ?string $documentUrl,
         /** The charges made to pay the invoice, one per coin the customer tried; accepted_at is set when the charge became paid because you accepted a short or late payment. */
         public readonly array $charges,
-        /** When the invoice was emailed. */
+        /** When the queue accepted the first invoice email. */
         public readonly ?DateTimeImmutable $sentAt,
         /** When the customer first opened it. */
         public readonly ?DateTimeImmutable $viewedAt,
@@ -140,7 +140,7 @@ final class Invoice extends ApiResource
     }
 
     /**
-     * Determine whether the invoice can still be paid.
+     * Determine whether the status is open. An expired invoice cannot start a new payment.
      */
     public function isOpen(): bool
     {
