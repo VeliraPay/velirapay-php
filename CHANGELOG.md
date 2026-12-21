@@ -2,6 +2,19 @@
 
 All notable changes to this library are documented here. It follows [Semantic Versioning](https://semver.org).
 
+## 0.6.24 - 2026-12-21
+
+- `RateLimitException` and `ServerException` carry the request's `idempotencyKey`, as `ConflictException` and `ConnectionException` already did, and so does `UnexpectedResponseException`, since a 2xx answer the library could not read may stand for a write that was carried out. A write that timed out and whose retry was refused for its rate, failed on VeliraPay's side or could not be read can be repeated safely with that key, after `retryAfter()` seconds when given.
+- Every attempt of a request sends the same bytes: its body and query are written once, before the first attempt, so a retry can never be refused as a reused key with a different body.
+- `Retry-After` is read only as a number of seconds or an HTTP date in GMT, and a date that does not exist, such as 31 February, is ignored rather than moved into the next month.
+- Dates the API sends are read only when they are ISO 8601 and the day exists, and as null otherwise; a date and time without an offset is read in UTC. A `DateTimeInterface` you pass with microseconds is sent with them.
+- A list item that is not an object throws an `UnexpectedResponseException` rather than being left out, since a shorter list could hide a charge or an invoice.
+- `Page::nextPage()` returns null when the API answers with a page that does not move past the current one, as iterating already stopped.
+- `charges->list()` keeps the dates of `created_from` and `created_to` as they were when the first page was fetched, whatever happens to a mutable date passed in since.
+- A float of `1e12` or more is sent with every digit it takes to read back as the same number, so its cents are kept, where 14 significant digits dropped them below `1e14`.
+- `WebhookEvent::isLiveMode()` is false for the sample the dashboard's "Send test event" button and `webhookEndpoints->test()` send, even to a live endpoint, whose `mode` stays `live`.
+- Doc comments and the README follow the API: `charges->send()` and `invoices->send()` answer 409 once a payment is detected on any quote of the invoice, partial and late transfers included, and an invoice's `charges` lists every quote, the same coin possibly more than once.
+
 ## 0.6.23 - 2026-12-13
 
 - `Charge::$paymentRequestQueued` says how the payment email of a charge created with `send_email` went: `true` once the queue has it, `false` when the charge was created but the queue would not take the email, so share the checkout URL or call `charges->send()` with the same id, and `null` when the API gives no outcome, as for a charge created without `send_email`. Queue acceptance does not confirm delivery to the inbox.
