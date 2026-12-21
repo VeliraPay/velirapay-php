@@ -11,6 +11,43 @@ use VeliraPay\Resources\Invoice;
 
 final class InvoiceServiceTest extends TestCase
 {
+    public function test_invalid_invoice_dates_are_not_rolled_forward_or_read_relative_to_today(): void
+    {
+        $invoice = Invoice::fromArray([
+            'due_at' => '2026-02-29',
+            'expires_at' => '2026-04-31T12:30:45Z',
+            'paid_at' => 'now',
+            'voided_at' => '2026-11-20T24:00:00Z',
+            'sent_at' => '2026-11-20T09:00:00+24:00',
+        ]);
+
+        $this->assertNull($invoice->dueAt);
+        $this->assertNull($invoice->expiresAt);
+        $this->assertNull($invoice->paidAt);
+        $this->assertNull($invoice->voidedAt);
+        $this->assertNull($invoice->sentAt);
+    }
+
+    public function test_invoice_times_without_offsets_are_utc_while_explicit_offsets_and_fractions_are_kept(): void
+    {
+        $timezone = date_default_timezone_get();
+        date_default_timezone_set('America/New_York');
+
+        try {
+            $invoice = Invoice::fromArray([
+                'due_at' => '2028-02-29',
+                'created_at' => '2028-02-28 09:00:00',
+                'sent_at' => '2028-02-28T15:15:00.123456+05:30',
+            ]);
+        } finally {
+            date_default_timezone_set($timezone);
+        }
+
+        $this->assertEquals(new DateTimeImmutable('2028-02-29T00:00:00Z'), $invoice->dueAt);
+        $this->assertEquals(new DateTimeImmutable('2028-02-28T09:00:00Z'), $invoice->createdAt);
+        $this->assertSame('2028-02-28T15:15:00.123456+05:30', $invoice->sentAt?->format('Y-m-d\TH:i:s.uP'));
+    }
+
     public function test_an_invoice_is_created_with_its_due_date_as_a_day(): void
     {
         $this->http->json(['data' => self::fixture('legacy_invoice')], 201);

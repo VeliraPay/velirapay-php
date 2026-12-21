@@ -20,6 +20,7 @@ use VeliraPay\Exceptions\ServerException;
 use VeliraPay\Exceptions\UnexpectedResponseException;
 use VeliraPay\Exceptions\ValidationException;
 use VeliraPay\Exceptions\VeliraPayException;
+use VeliraPay\Http\ApiResponse;
 
 final class ErrorsTest extends TestCase
 {
@@ -127,6 +128,42 @@ final class ErrorsTest extends TestCase
         }
     }
 
+    public function test_the_raw_response_distinguishes_an_empty_json_object_from_an_empty_list(): void
+    {
+        $this->assertSame([], (new ApiResponse(200, [], " \n{}"))->json());
+
+        $response = new ApiResponse(200, [], '[]');
+        $this->assertNull($response->decode());
+        $this->expectException(UnexpectedResponseException::class);
+        $response->json();
+    }
+
+    public function test_a_truncated_201_keeps_the_generated_write_key(): void
+    {
+        $this->http->queue(new Response(201, [], '{"data":'));
+
+        try {
+            $this->client(maxRetries: 2)->charges->create(['amount' => '25.00', 'currency' => 'USD', 'asset' => 'BTC']);
+            $this->fail('No exception was thrown.');
+        } catch (UnexpectedResponseException $exception) {
+            $this->assertCount(1, $this->http->requests);
+            $this->assertNotEmpty($exception->idempotencyKey);
+            $this->assertSame($this->http->lastRequest()->getHeaderLine('Idempotency-Key'), $exception->idempotencyKey);
+        }
+    }
+
+    public function test_a_200_without_the_charge_keeps_the_given_write_key(): void
+    {
+        $this->http->json(['data' => null]);
+
+        try {
+            $this->client()->charges->cancel('k3v9x2m7q8wz', 'cancel-1');
+            $this->fail('No exception was thrown.');
+        } catch (UnexpectedResponseException $exception) {
+            $this->assertSame('cancel-1', $exception->idempotencyKey);
+        }
+    }
+
     public function test_a_successful_response_that_is_not_json_is_reported(): void
     {
         $this->http->queue(new Response(200, ['Content-Type' => 'text/html'], '<html>Maintenance</html>'));
@@ -166,6 +203,9 @@ final class ErrorsTest extends TestCase
     {
         return [
             'one object where the list belongs, whose own objects would be read as items' => ['{"data":{"id":"k3v9x2m7q8wz","customer":{"email":null},"payment_link":{"code":"abc"}}}'],
+            'a missing item after a valid one' => ['{"data":[{"id":"k3v9x2m7q8wz"},null]}'],
+            'a nested list' => ['{"data":[[{"id":"k3v9x2m7q8wz"}]]}'],
+            'an empty item' => ['{"data":[{}]}'],
             'an empty object' => ['{"data":{}}'],
             'no data at all' => ['{"meta":{"mode":"test"}}'],
         ];
@@ -183,7 +223,7 @@ final class ErrorsTest extends TestCase
         } catch (UnexpectedResponseException) {
             $this->expectException(UnexpectedResponseException::class);
 
-            $this->client()->assets->list();
+            $this->client()->payoutAddresses->list();
         }
     }
 

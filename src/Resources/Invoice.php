@@ -47,7 +47,7 @@ final class Invoice extends ApiResource
         public readonly string $hostedUrl,
         /** The printable invoice; null in a webhook from before VeliraPay sent it. */
         public readonly ?string $documentUrl,
-        /** The charges made to pay the invoice, one per coin the customer tried; accepted_at is set when the charge became paid because you accepted a short or late payment. */
+        /** All charges for this invoice, possibly several in the same coin. Accepting a short or late payment sets accepted_at. */
         public readonly array $charges,
         /** When the queue accepted the first invoice email. */
         public readonly ?DateTimeImmutable $sentAt,

@@ -73,7 +73,7 @@ header('Location: '.$checkoutUrl, true, 303);
 
 That is the way to charge a customer: create a charge with what you already know, and send them to its checkout page. They pay there, and VeliraPay tells your server about it with a [webhook](#webhooks). `checkoutUrl` is nullable because the charges in webhooks leave it out; a charge the API answers with always has one.
 
-Amounts are always strings, such as `'49.90'`, never floats, so no precision is lost. Use [bcmath](https://www.php.net/manual/en/book.bc.php) or a money library to do arithmetic on them. An amount you pass as a float is sent as a plain decimal string rounded to 14 significant digits, as the API reads a number, so `0.00005` goes as `'0.00005'` and `0.1 + 0.2` as `'0.3'`. Pass an amount that needs more digits, such as `'0.123456789012345678'` ETH, as a string.
+The API returns amounts as strings such as `'49.90'`. Use [bcmath](https://www.php.net/manual/en/book.bc.php) or a money library to do arithmetic on them. The client sends floats as plain decimal strings rounded to 14 significant digits, so `0.00005` goes as `'0.00005'` and `0.1 + 0.2` as `'0.3'`. At `1e12` and above, it keeps enough digits to preserve the float's value, including any representable cents. For exact amounts, pass a string such as `'0.123456789012345678'` ETH.
 
 Dates can be given as strings or as `DateTimeInterface` objects. A date and time is sent as the same moment in UTC, whatever its time zone, and a date the API reads as a day, an invoice's `due_at` or the activity log's `from` and `to`, as the day it falls on where it is.
 
@@ -909,7 +909,7 @@ Some things to know:
 - **Skip duplicates by event.** A retried delivery keeps its id (`$event->id`, also the `X-VeliraPay-Delivery` header), but that id belongs to one endpoint: each endpoint gets its own copy of an event, under its own id. `$event->eventId` is the same on every copy and is the event's id in `GET /v1/events`, so `$event->eventId ?? $event->id` is the key to remember.
 - **Fulfil once.** A paid invoice sends both `charge.paid`, for the charge that paid it, and `invoice.paid`. Fulfil on one of them, not both. Before fulfilling on either, check `acceptedAt` on the charge that paid, `$event->charge` or the paid entry of `$event->invoice->charges` (as `accepted_at`). When it is set, you accepted a short or late payment as paid, perhaps only to refund it, so hold the order for a person to decide.
 - **Deliveries can arrive out of order.** When the order matters, fetch the current state with `$velirapay->charges->retrieve($event->charge->id)` rather than trusting the payload.
-- **Test deliveries.** The dashboard's "Send test event" button, and `webhookEndpoints->test()`, send a sample `charge.paid` with `$event->test` set to `true` and no `eventId`. Its charge is a made-up sample without many of a real one's fields, such as `transactions` and `customer`, so answer it with a 2xx and fulfil nothing.
+- **Test deliveries.** The dashboard's "Send test event" button and `webhookEndpoints->test()` send a sample `charge.paid` with `$event->test` set to `true` and no `eventId`. On a live endpoint, `$event->mode` stays `"live"` but `$event->isLiveMode()` returns `false` for the sample. Its charge omits fields such as `transactions` and `customer`. Acknowledge it with a 2xx and fulfil nothing.
 - **Modes.** A test-mode charge is announced to the endpoints added in test mode, and a live one to the live ones, so an endpoint hears of one mode only. If one URL serves both, compare `$event->mode` with the mode of the key your shop uses, `$velirapay->mode()?->value`, and leave the other mode's events alone; keep handling test mode while you try your integration with a `vp_test_` key.
 - **Signatures expire.** A signature more than 5 minutes from the current time is rejected, which stops an intercepted delivery from being replayed. Change the limit with the non-negative `tolerance` argument; `0` explicitly disables the age check.
 
@@ -940,7 +940,7 @@ A failed request throws an exception carrying the API's message:
 | `RateLimitException` | Too many requests (429), including an invoice emailed again within 10 minutes, more than 100 emails to customers an hour, and more than 300 charges created in 30 minutes, or 10 emails and 30 charges until one of the owner's accounts has been paid in live mode. `retryAfter()` says how many seconds to wait. |
 | `ServerException` | VeliraPay had a problem (5xx), such as no exchange rate being available to create a charge with (503). |
 | `InvalidRequestException` | Any other 4xx, such as an `Idempotency-Key` longer than 255 bytes (400). |
-| `UnexpectedResponseException` | A successful answer the library cannot read, such as a page that is not JSON from something between you and the API. |
+| `UnexpectedResponseException` | A 2xx response the library cannot read. The write may have succeeded. If you retry it, reuse the exception’s `idempotencyKey` when present. |
 | `ConnectionException` | The API could not be reached, or its answer could not be read, after the [retries](#retries-and-idempotency). `idempotencyKey` is the key a write was sent with, to repeat it safely. |
 | `SignatureVerificationException` | A [webhook](#webhooks)'s signature is missing, does not match the secret, or is too old. |
 | `InvalidArgumentException` | The library was given something it cannot use, before any request is sent, such as a key that does not start with `vp_live_` or `vp_test_`, an empty id, an empty webhook secret or a webhook payload that is not a JSON object. |
@@ -987,6 +987,8 @@ What the API does with a key:
 - A key covers one account, one mode, one HTTP method and one path. Every API key of that account and mode shares it, so two servers using different API keys still create one charge for one idempotency key.
 - Reusing a key with a different serialized JSON body or query string throws a `ConflictException`. Keep the body bytes unchanged, including property order and whitespace, even when the decoded values would be the same.
 - A request holds its key for up to three minutes while it is being processed. Another one with the same key gets a 409 with `Retry-After: 1` in that time, which the library waits out and retries.
+
+`ServerException` and `RateLimitException` both carry the request’s `idempotencyKey`. If a write times out and its retry hits a rate limit, the original write may have succeeded. Wait for `retryAfter()` seconds when given, then retry the same request with that key.
 
 When the API still cannot be reached, or its answer read, after the retries, a `ConnectionException` is thrown. A write may have been carried out all the same, so `$exception->idempotencyKey` holds the key it was sent with, the one the library made up included: repeating the call with that key is safe, and gets the first request's response if it succeeded.
 

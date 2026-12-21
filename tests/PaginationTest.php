@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace VeliraPay\Tests;
 
+use DateTime;
 use GuzzleHttp\Psr7\Response;
 use LogicException;
 use VeliraPay\Http\ApiResponse;
@@ -31,6 +32,20 @@ final class PaginationTest extends TestCase
         $this->assertSame(['charge000001', 'charge000002', 'charge000003'], $ids);
         $this->assertCount(2, $this->http->requests);
         $this->assertSame(['status' => 'paid', 'per_page' => '2', 'page' => '2'], self::query($this->http->requests[1]));
+    }
+
+    public function test_the_next_page_keeps_the_original_date_filter_when_the_caller_moves_the_date(): void
+    {
+        $this->http
+            ->json(self::listResponse([self::fixture('legacy_charge')], currentPage: 1, lastPage: 2, perPage: 1, total: 2))
+            ->json(self::listResponse([self::fixture('legacy_charge')], currentPage: 2, lastPage: 2, perPage: 1, total: 2));
+        $start = new DateTime('2026-11-20T12:00:00+02:00');
+        $page = $this->client()->charges->list(['created_from' => $start, 'per_page' => 1]);
+
+        $start->modify('+1 day');
+        $page->nextPage();
+
+        $this->assertSame('2026-11-20T10:00:00+00:00', self::query($this->http->requests[1])['created_from']);
     }
 
     public function test_a_page_keeps_the_meta_its_answer_carried(): void
@@ -85,6 +100,17 @@ final class PaginationTest extends TestCase
         $this->assertSame([], $page->meta);
         $this->assertNull($page->mode);
         $this->assertSame([], $page->currencies);
+    }
+
+    public function test_next_page_stops_when_the_api_repeats_its_highest_allowed_page(): void
+    {
+        $response = self::listResponse([self::fixture('legacy_charge')], currentPage: 1_000_000, lastPage: 1_000_001, perPage: 1, total: 1_000_001);
+        $this->http->json($response)->json($response);
+        $page = $this->client()->charges->list(['page' => 1_000_000, 'per_page' => 1]);
+
+        $this->assertTrue($page->hasMore());
+        $this->assertNull($page->nextPage());
+        $this->assertSame('1000001', self::query($this->http->lastRequest())['page']);
     }
 
     public function test_the_last_page_has_no_next_page(): void

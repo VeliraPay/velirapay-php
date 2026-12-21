@@ -83,7 +83,7 @@ abstract class Service
     }
 
     /**
-     * Read the list under a response's "data" key that is not paged.
+     * Read the list of objects under a response's "data" key.
      *
      * @template TResource of ApiResource
      *
@@ -104,10 +104,12 @@ abstract class Service
         $items = [];
 
         foreach ($data as $item) {
-            if (is_array($item)) {
-                /** @var array<string, mixed> $item */
-                $items[] = $hydrate($item);
+            if (! is_array($item) || array_is_list($item)) {
+                throw new UnexpectedResponseException('The VeliraPay API must return a non-empty object for each list item.', $response);
             }
+
+            /** @var array<string, mixed> $item */
+            $items[] = $hydrate($item);
         }
 
         return $items;
@@ -148,21 +150,7 @@ abstract class Service
     protected function page(string $path, array $params, Closure $hydrate): Page
     {
         $response = $this->transport->request('GET', $path, $params);
-        $json = $response->json();
-
-        if (! is_array($json['data'] ?? null) || ! $response->dataIsList()) {
-            throw new UnexpectedResponseException('The VeliraPay API answered without the list it was asked for.', $response);
-        }
-
-        $data = [];
-
-        foreach ($json['data'] as $item) {
-            if (is_array($item)) {
-                /** @var array<string, mixed> $item */
-                $data[] = $hydrate($item);
-            }
-        }
-
+        $data = self::items($response, $hydrate);
         $meta = self::meta($response);
         $currentPage = self::integer($meta['current_page'] ?? null, 1);
 
@@ -197,7 +185,7 @@ abstract class Service
     }
 
     /**
-     * Write a float, or every float in a list or object, as a plain decimal string of its first 14 significant digits, which is how the API reads a number, or from 1e14, where those would round off units, of every digit it takes to read back as the same number.
+     * Write floats as plain decimals with 14 significant digits, keeping more from 1e12 to preserve cents.
      *
      * @throws InvalidArgumentException
      */
@@ -217,7 +205,7 @@ abstract class Service
 
         $written = sprintf('%.14H', $value);
 
-        if (str_contains($written, 'E+')) {
+        if (abs($value) >= 1e12) {
             for ($precision = 15; $precision <= 17 && (float) $written !== $value; $precision++) {
                 $written = sprintf('%.'.$precision.'H', $value);
             }

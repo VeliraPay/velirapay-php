@@ -59,7 +59,7 @@ final class Page implements Countable, IteratorAggregate
     }
 
     /**
-     * Determine whether there are pages after this one.
+     * Determine whether the API reports more pages.
      */
     public function hasMore(): bool
     {
@@ -67,13 +67,19 @@ final class Page implements Countable, IteratorAggregate
     }
 
     /**
-     * Fetch the next page, or null when this is the last.
+     * Fetch the next page. A null result while hasMore() is true means the API did not advance.
      *
      * @return Page<TResource>|null
      */
     public function nextPage(): ?self
     {
-        return $this->hasMore() ? ($this->fetch)($this->currentPage + 1) : null;
+        if (! $this->hasMore()) {
+            return null;
+        }
+
+        $next = ($this->fetch)($this->currentPage + 1);
+
+        return $next->currentPage > $this->currentPage ? $next : null;
     }
 
     /**
@@ -104,7 +110,7 @@ final class Page implements Countable, IteratorAggregate
 
             $next = $page->nextPage();
 
-            if ($next === null || $next->currentPage <= $page->currentPage) {
+            if ($next === null) {
                 return;
             }
 

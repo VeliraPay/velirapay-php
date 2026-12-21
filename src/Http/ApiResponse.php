@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace VeliraPay\Http;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use JsonException;
 use Psr\Http\Message\ResponseInterface;
 use stdClass;
@@ -24,6 +25,7 @@ final class ApiResponse
         public readonly int $status,
         public readonly array $headers,
         public readonly string $body,
+        private readonly ?string $idempotencyKey = null,
     ) {
         //
     }
@@ -31,7 +33,7 @@ final class ApiResponse
     /**
      * Create a response from a PSR-7 response.
      */
-    public static function fromPsr(ResponseInterface $response): self
+    public static function fromPsr(ResponseInterface $response, ?string $idempotencyKey = null): self
     {
         $headers = [];
 
@@ -39,7 +41,15 @@ final class ApiResponse
             $headers[strtolower((string) $name)] = array_values($values);
         }
 
-        return new self($response->getStatusCode(), $headers, (string) $response->getBody());
+        return new self($response->getStatusCode(), $headers, (string) $response->getBody(), $idempotencyKey);
+    }
+
+    /**
+     * Get the request key to reuse if the response cannot be read.
+     */
+    public function idempotencyKey(): ?string
+    {
+        return $this->idempotencyKey;
     }
 
     /**
@@ -71,19 +81,25 @@ final class ApiResponse
      */
     public function retryAfter(): ?int
     {
-        $value = $this->header('Retry-After');
+        $value = trim((string) $this->header('Retry-After'));
 
-        if ($value === null) {
+        if ($value === '' || str_contains($value, "\0")) {
             return null;
         }
 
-        if (ctype_digit(trim($value))) {
-            return (int) trim($value);
+        if (ctype_digit($value)) {
+            return (int) $value;
         }
 
-        $date = DateTimeImmutable::createFromFormat('D, d M Y H:i:s T', trim($value));
+        $format = 'D, d M Y H:i:s \G\M\T';
+        $date = DateTimeImmutable::createFromFormat($format, $value, new DateTimeZone('UTC'));
 
-        return $date === false ? null : max(0, $date->getTimestamp() - time());
+        // The date parser can silently move an impossible day into the following month.
+        if ($date === false || $date->format($format) !== $value) {
+            return null;
+        }
+
+        return max(0, $date->getTimestamp() - time());
     }
 
     /**
@@ -154,7 +170,7 @@ final class ApiResponse
      */
     public function decode(): ?array
     {
-        if (trim($this->body) === '') {
+        if (! str_starts_with(ltrim($this->body), '{')) {
             return null;
         }
 
@@ -164,7 +180,7 @@ final class ApiResponse
             return null;
         }
 
-        if (! is_array($decoded) || ($decoded !== [] && array_is_list($decoded))) {
+        if (! is_array($decoded)) {
             return null;
         }
 

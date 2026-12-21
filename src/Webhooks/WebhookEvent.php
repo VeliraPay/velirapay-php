@@ -110,11 +110,11 @@ final class WebhookEvent extends ApiResource
     }
 
     /**
-     * Determine whether the event concerns real funds.
+     * Determine whether this delivery is in live mode and is not a sample.
      */
     public function isLiveMode(): bool
     {
-        return $this->mode === Mode::Live->value;
+        return $this->mode === Mode::Live->value && ! $this->test;
     }
 
     /**

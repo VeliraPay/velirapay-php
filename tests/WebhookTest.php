@@ -379,6 +379,17 @@ final class WebhookTest extends TestCase
         $this->assertSame('testab12cd34', $event->charge?->id);
     }
 
+    public function test_a_sample_on_a_live_endpoint_keeps_its_mode_without_counting_as_live(): void
+    {
+        $payload = '{"event":"charge.paid","test":true,"mode":"live","data":{"charge":{"code":"testab12cd34","status":"paid"}}}';
+
+        $event = Webhook::constructEvent($payload, Webhook::signatureHeader($payload, self::SECRET), self::SECRET);
+
+        $this->assertSame('live', $event->mode);
+        $this->assertTrue($event->test);
+        $this->assertFalse($event->isLiveMode());
+    }
+
     public function test_the_verification_challenge_is_recognised_and_answered(): void
     {
         $payload = '{"id":"0199f0c2-2b7a-7c0e-9d3a-5e8f1a2b3c4d","event":"webhook.verification","mode":"live","created_at":"2026-10-19T22:00:00.000000Z","data":{"challenge":"c4Lr9xT2mQ7vZ1"}}';
@@ -386,6 +397,7 @@ final class WebhookTest extends TestCase
         $event = Webhook::constructEvent($payload, Webhook::signatureHeader($payload, self::SECRET), self::SECRET);
 
         $this->assertTrue($event->isVerification());
+        $this->assertTrue($event->isLiveMode());
         $this->assertSame('c4Lr9xT2mQ7vZ1', $event->challenge());
         $this->assertSame('{"challenge":"c4Lr9xT2mQ7vZ1"}', $event->challengeResponse());
     }

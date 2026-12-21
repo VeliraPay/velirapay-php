@@ -38,7 +38,7 @@ class ApiException extends RuntimeException implements VeliraPayException
     /**
      * Create the exception that matches the response's status.
      *
-     * @param  string|null  $idempotencyKey  The Idempotency-Key the request was sent with, which a conflict carries.
+     * @param  string|null  $idempotencyKey  The key sent with the request, kept on conflicts, rate limits and server errors.
      */
     public static function fromResponse(ApiResponse $response, ?string $idempotencyKey = null): self
     {
@@ -53,8 +53,8 @@ class ApiException extends RuntimeException implements VeliraPayException
             $response->status === 404 => new NotFoundException($message, $response),
             $response->status === 409 => new ConflictException($message, $response, $idempotencyKey),
             $response->status === 422 => new ValidationException($message, $response),
-            $response->status === 429 => new RateLimitException($message, $response),
-            $response->status >= 500 => new ServerException($message, $response),
+            $response->status === 429 => new RateLimitException($message, $response, $idempotencyKey),
+            $response->status >= 500 => new ServerException($message, $response, $idempotencyKey),
             default => new InvalidRequestException($message, $response),
         };
     }

@@ -10,6 +10,7 @@ use GuzzleHttp\Exception\ResponseTransferException;
 use GuzzleHttp\Psr7\HttpFactory;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
+use JsonSerializable;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Http\Client\ClientExceptionInterface;
 use RuntimeException;
@@ -53,6 +54,30 @@ final class RetryTest extends TestCase
         $this->assertGreaterThanOrEqual(0.375, $this->sleeps[0]);
         $this->assertLessThanOrEqual(0.625, $this->sleeps[0]);
         $this->assertSame(2.0, $this->sleeps[1]);
+    }
+
+    public function test_a_retried_write_sends_the_original_json_in_a_fresh_stream(): void
+    {
+        $this->http->json(['message' => 'Bad Gateway'], 502)->json(['data' => self::fixture('legacy_charge')], 201);
+
+        $metadata = new class implements JsonSerializable
+        {
+            private int $revision = 0;
+
+            /** @return array{revision: int} */
+            public function jsonSerialize(): array
+            {
+                return ['revision' => ++$this->revision];
+            }
+        };
+
+        $this->transport()->request('POST', '/v1/charges', [], ['metadata' => $metadata], 'order-1042');
+
+        $original = $this->http->requests[0]->getBody();
+        $retry = $this->http->requests[1]->getBody();
+        $this->assertNotSame($original, $retry);
+        $this->assertSame('{"metadata":{"revision":1}}', (string) $original);
+        $this->assertSame((string) $original, (string) $retry);
     }
 
     public function test_a_given_idempotency_key_is_kept(): void
@@ -128,7 +153,9 @@ final class RetryTest extends TestCase
         try {
             $this->transport()->request('POST', '/v1/charges/k3v9x2m7q8wz/cancel');
             $this->fail('No exception was thrown.');
-        } catch (ServerException) {
+        } catch (ServerException $exception) {
+            $this->assertNotEmpty($exception->idempotencyKey);
+            $this->assertSame($this->http->requests[2]->getHeaderLine('Idempotency-Key'), $exception->idempotencyKey);
             $this->assertCount(3, $this->http->requests);
         }
     }
@@ -141,9 +168,26 @@ final class RetryTest extends TestCase
             $this->transport()->request('GET', '/v1/charges');
             $this->fail('No exception was thrown.');
         } catch (RateLimitException $exception) {
+            $this->assertNull($exception->idempotencyKey);
             $this->assertSame(60, $exception->retryAfter());
             $this->assertCount(1, $this->http->requests);
             $this->assertSame([], $this->sleeps);
+        }
+    }
+
+    public function test_a_rate_limit_after_a_gateway_timeout_keeps_the_original_write_key(): void
+    {
+        $this->http
+            ->json(['message' => 'Gateway Timeout'], 504)
+            ->json(['message' => 'Too Many Attempts.'], 429, ['Retry-After' => '60']);
+
+        try {
+            $this->transport()->request('POST', '/v1/charges', [], ['asset' => 'BTC']);
+            $this->fail('No exception was thrown.');
+        } catch (RateLimitException $exception) {
+            $this->assertNotEmpty($exception->idempotencyKey);
+            $this->assertSame($this->http->requests[0]->getHeaderLine('Idempotency-Key'), $exception->idempotencyKey);
+            $this->assertSame(60, $exception->retryAfter());
         }
     }
 
@@ -154,6 +198,7 @@ final class RetryTest extends TestCase
     {
         yield 'still being processed' => [409, ConflictException::class];
         yield 'unavailable' => [503, ServerException::class];
+        yield 'gateway timeout' => [504, ServerException::class];
     }
 
     /**
@@ -170,6 +215,9 @@ final class RetryTest extends TestCase
         } catch (ApiException $caught) {
             $this->assertInstanceOf($exception, $caught);
             $this->assertSame(11, $caught->retryAfter());
+            if ($caught instanceof ServerException) {
+                $this->assertSame($this->http->requests[0]->getHeaderLine('Idempotency-Key'), $caught->idempotencyKey);
+            }
             $this->assertCount(1, $this->http->requests);
             $this->assertSame([], $this->sleeps);
         }
@@ -200,6 +248,37 @@ final class RetryTest extends TestCase
         $this->assertCount(2, $this->http->requests);
         $this->assertSame('order-1042', $this->http->requests[1]->getHeaderLine('Idempotency-Key'));
         $this->assertSame([1.0], $this->sleeps);
+    }
+
+    /**
+     * An impossible calendar date must not cause another write.
+     */
+    public function test_a_conflict_with_an_invalid_retry_date_is_not_retried(): void
+    {
+        $this->http
+            ->json(['message' => 'Conflict'], 409, ['Retry-After' => 'Mon, 31 Feb 2020 00:00:00 GMT'])
+            ->json(['data' => self::fixture('legacy_charge')], 201);
+
+        try {
+            $this->transport()->request('POST', '/v1/charges', [], ['asset' => 'BTC'], 'order-1042');
+            $this->fail('The conflicting write was repeated.');
+        } catch (ConflictException $exception) {
+            $this->assertNull($exception->retryAfter());
+            $this->assertCount(1, $this->http->requests);
+            $this->assertSame([], $this->sleeps);
+        }
+    }
+
+    /**
+     * The weekday must agree with the date, even when the requested wait has already passed.
+     */
+    public function test_retry_dates_have_to_describe_a_real_moment(): void
+    {
+        $past = new ApiResponse(429, ['retry-after' => ['Mon, 01 Jan 2001 00:00:00 GMT']], '');
+        $wrongWeekday = new ApiResponse(429, ['retry-after' => ['Tue, 01 Jan 2001 00:00:00 GMT']], '');
+
+        $this->assertSame(0, $past->retryAfter());
+        $this->assertNull($wrongWeekday->retryAfter());
     }
 
     public function test_a_conflict_without_a_retry_after_is_not_retried(): void

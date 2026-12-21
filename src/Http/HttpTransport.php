@@ -89,11 +89,14 @@ final class HttpTransport
             $idempotencyKey = self::uuid();
         }
 
+        // Every attempt must carry the same bytes, even when a value changes as it is serialized.
+        $params = http_build_query(self::normalize($query), '', '&', PHP_QUERY_RFC3986);
+        $payload = $body === null ? null : self::encode($body);
         $attempt = 0;
 
         while (true) {
             try {
-                $response = $this->send($method, $path, $query, $body, $idempotencyKey);
+                $response = $this->send($method, $path, $params, $payload, $idempotencyKey);
             } catch (NetworkExceptionInterface $exception) {
                 if ($attempt >= $this->maxRetries) {
                     throw new ConnectionException('Could not reach the VeliraPay API: '.$exception->getMessage(), 0, $exception, $idempotencyKey);
@@ -141,12 +144,9 @@ final class HttpTransport
     /**
      * Send one attempt of a request.
      *
-     * @param  array<string, mixed>  $query
-     * @param  array<string, mixed>|null  $body
-     *
      * @throws ClientExceptionInterface
      */
-    private function send(string $method, string $path, array $query, ?array $body, ?string $idempotencyKey): ApiResponse
+    private function send(string $method, string $path, string $params, ?string $payload, ?string $idempotencyKey): ApiResponse
     {
         $uri = rtrim($this->baseUrl, '/').'/'.ltrim($path, '/');
         $request = $this->requestFactory->createRequest($method, $uri)
@@ -154,23 +154,22 @@ final class HttpTransport
             ->withHeader('Accept', 'application/json')
             ->withHeader('User-Agent', $this->userAgent);
 
-        $params = http_build_query(self::normalize($query), '', '&', PHP_QUERY_RFC3986);
         if ($params !== '') {
             $existing = rtrim($request->getUri()->getQuery(), '&');
             $request = $request->withUri($request->getUri()->withQuery($existing === '' ? $params : $existing.'&'.$params));
         }
 
-        if ($body !== null) {
+        if ($payload !== null) {
             $request = $request
                 ->withHeader('Content-Type', 'application/json')
-                ->withBody($this->streamFactory->createStream(self::encode($body)));
+                ->withBody($this->streamFactory->createStream($payload));
         }
 
         if ($idempotencyKey !== null) {
             $request = $request->withHeader('Idempotency-Key', $idempotencyKey);
         }
 
-        return ApiResponse::fromPsr($this->client->sendRequest($request));
+        return ApiResponse::fromPsr($this->client->sendRequest($request), $idempotencyKey);
     }
 
     /**
@@ -233,7 +232,9 @@ final class HttpTransport
         foreach ($values as $key => $value) {
             $values[$key] = match (true) {
                 $value instanceof BackedEnum => $value->value,
-                $value instanceof DateTimeInterface => DateTimeImmutable::createFromInterface($value)->setTimezone(new DateTimeZone('UTC'))->format(DATE_ATOM),
+                $value instanceof DateTimeInterface => DateTimeImmutable::createFromInterface($value)
+                    ->setTimezone(new DateTimeZone('UTC'))
+                    ->format($value->format('u') === '000000' ? DATE_ATOM : 'Y-m-d\TH:i:s.uP'),
                 is_array($value) => self::normalize($value),
                 default => $value,
             };

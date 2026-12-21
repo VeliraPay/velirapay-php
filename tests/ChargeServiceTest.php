@@ -445,6 +445,21 @@ final class ChargeServiceTest extends TestCase
         ], self::query($this->http->lastRequest()));
     }
 
+    public function test_charge_date_filters_keep_fractional_seconds_in_utc(): void
+    {
+        $this->http->json(self::listResponse([]));
+
+        $this->client()->charges->list([
+            'created_from' => new DateTimeImmutable('2026-12-01T01:00:00.000001+02:00'),
+            'created_to' => new DateTimeImmutable('2026-12-01T01:01:00.123456+02:00'),
+        ]);
+
+        $this->assertSame([
+            'created_from' => '2026-11-30T23:00:00.000001+00:00',
+            'created_to' => '2026-11-30T23:01:00.123456+00:00',
+        ], self::query($this->http->lastRequest()));
+    }
+
     public function test_a_charge_is_canceled(): void
     {
         $this->http->json(['data' => ['status' => 'canceled'] + self::fixture('legacy_charge')]);
@@ -473,6 +488,9 @@ final class ChargeServiceTest extends TestCase
         yield 'a sum off by binary noise' => [0.1 + 0.2, '0.3'];
         yield 'a product off by binary noise' => [0.1 * 3, '0.3'];
         yield 'a small coin amount off by binary noise' => [0.0025 * 1.1, '0.00275'];
+        yield 'cents at 1e12' => [1000000000000.01, '1000000000000.01'];
+        yield 'cents past 1e12' => [1234567890123.45, '1234567890123.45'];
+        yield 'cents past 1e13' => [12345678901234.56, '12345678901234.56'];
         yield 'just under 1e14' => [99999999999999.9, '99999999999999.9'];
         yield 'past 1e14, with cents' => [123456789012345.67, '123456789012345.67'];
         yield 'past 1e15' => [1234567890123456.0, '1234567890123456'];

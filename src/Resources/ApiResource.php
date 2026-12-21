@@ -16,6 +16,11 @@ use JsonSerializable;
 abstract class ApiResource implements JsonSerializable
 {
     /**
+     * The API's ISO 8601 date, optionally followed by a time and UTC offset.
+     */
+    private const ISO_DATE = '/^(\d{4})-(\d{2})-(\d{2})(?:[T ](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,9})?)?(?:Z|[+-](?:[01]\d|2[0-3])(?::?[0-5]\d)?)?)?$/iD';
+
+    /**
      * Create a new resource.
      *
      * @param  array<string, mixed>  $attributes
@@ -140,18 +145,16 @@ abstract class ApiResource implements JsonSerializable
     {
         $value = $data[$key] ?? null;
 
-        if (! is_string($value) || $value === '') {
+        if (! is_string($value) || preg_match(self::ISO_DATE, $value, $parts) !== 1) {
             return null;
         }
 
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1) {
-            $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value, new DateTimeZone('UTC'));
-
-            return $date === false ? null : $date;
+        if (! checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1])) {
+            return null;
         }
 
         try {
-            return new DateTimeImmutable($value);
+            return new DateTimeImmutable($value, new DateTimeZone('UTC'));
         } catch (Exception) {
             return null;
         }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace VeliraPay\Services;
 
+use DateTimeImmutable;
 use DateTimeInterface;
 use Generator;
 use VeliraPay\Enums\Asset;
@@ -55,6 +56,13 @@ final class ChargeService extends Service
      */
     public function list(array $params = []): Page
     {
+        // Later pages must use the same time range even if the caller reuses a mutable date.
+        foreach (['created_from', 'created_to'] as $key) {
+            if (($params[$key] ?? null) instanceof DateTimeInterface) {
+                $params[$key] = DateTimeImmutable::createFromInterface($params[$key]);
+            }
+        }
+
         return $this->page('/v1/charges', $params, Charge::fromArray(...));
     }
 
@@ -199,7 +207,7 @@ final class ChargeService extends Service
     }
 
     /**
-     * Email the customer the payment page of a pending charge before its rate lock ends.
+     * Email a pending charge before its rate lock ends. The API returns 409 if it detects a payment on this charge or any other quote for the same invoice, including partial payments and late transfers awaiting review.
      *
      * @throws ApiException
      * @throws ConnectionException

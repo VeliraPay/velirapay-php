@@ -76,8 +76,8 @@ final class InvoiceService extends Service
     }
 
     /**
-     * Request an invoice email or reminder. A pending queue retry leaves sentAt unchanged.
-     * Missing email, closed or expired invoices and pending retries return 422, 409 and 429 respectively.
+     * Request an invoice email or reminder. Missing email returns 422. A pending queue retry leaves sentAt unchanged and blocks another request with 429.
+     * Closed or expired invoices and payments on any quote return 409, including partial payments, transfers awaiting confirmation and late transfers awaiting review.
      *
      * @throws ApiException
      * @throws ConnectionException
