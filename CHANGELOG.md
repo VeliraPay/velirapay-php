@@ -2,7 +2,7 @@
 
 All notable changes to this library are documented here. It follows [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 0.6.25 - 2026-12-23
 
 - An id of `.` or `..` is refused before anything is sent. HTTP clients read it as a step along the path, so `charges->cancelRefund($charge, '..')` canceled the charge instead of its refund request.
 - `var_dump()`, `print_r()` and `dd()` of the client, a service or a page no longer show the API key.
