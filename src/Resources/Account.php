@@ -145,7 +145,7 @@ final class Account extends ApiResource
     }
 
     /**
-     * Determine whether the account is on Pro, which keeps no fee.
+     * Determine whether the account is on Pro, which keeps a lower fee, in feePercent.
      */
     public function isPro(): bool
     {

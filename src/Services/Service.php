@@ -243,6 +243,11 @@ abstract class Service
             if (trim($id) === '') {
                 throw new InvalidArgumentException('The id in '.str_replace('%s', '{id}', $format).' cannot be empty.');
             }
+
+            // HTTP clients read these as steps along the path, which would send the request to another endpoint.
+            if ($id === '.' || $id === '..') {
+                throw new InvalidArgumentException('The id in '.str_replace('%s', '{id}', $format).' cannot be "'.$id.'".');
+            }
         }
 
         return vsprintf($format, array_map(rawurlencode(...), $ids));

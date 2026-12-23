@@ -2,6 +2,12 @@
 
 All notable changes to this library are documented here. It follows [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- An id of `.` or `..` is refused before anything is sent. HTTP clients read it as a step along the path, so `charges->cancelRefund($charge, '..')` canceled the charge instead of its refund request.
+- `var_dump()`, `print_r()` and `dd()` of the client, a service or a page no longer show the API key.
+- Doc comments and the README say that Pro keeps a lower fee, in `feePercent`, rather than none, and that `iterator()` passes over objects when others leave the list it walks meanwhile, as when you archive the active payment links it gives you: collect the list first.
+
 ## 0.6.24 - 2026-12-21
 
 - `RateLimitException` and `ServerException` carry the request's `idempotencyKey`, as `ConflictException` and `ConnectionException` already did, and so does `UnexpectedResponseException`, since a 2xx answer the library could not read may stand for a write that was carried out. A write that timed out and whose retry was refused for its rate, failed on VeliraPay's side or could not be read can be repeated safely with that key, after `retryAfter()` seconds when given.

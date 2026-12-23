@@ -401,6 +401,23 @@ final class ChargeServiceTest extends TestCase
         $this->assertSame('/v1/charges/..%2Faccount', $this->http->lastRequest()->getUri()->getPath());
     }
 
+    /**
+     * As a path step ".." would turn canceling a charge's refund request into canceling the charge.
+     */
+    public function test_an_id_that_is_a_step_along_the_path_is_refused_before_a_request_is_sent(): void
+    {
+        foreach (['.', '..'] as $id) {
+            try {
+                $this->client()->charges->cancelRefund('k3v9x2m7q8wz', $id);
+                $this->fail("The id {$id} was sent.");
+            } catch (InvalidArgumentException $exception) {
+                $this->assertStringContainsString('cannot be "'.$id.'"', $exception->getMessage());
+            }
+        }
+
+        $this->assertSame([], $this->http->requests);
+    }
+
     public function test_an_empty_id_is_refused_before_a_request_is_sent(): void
     {
         $this->expectException(InvalidArgumentException::class);

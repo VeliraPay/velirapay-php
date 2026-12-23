@@ -224,6 +224,19 @@ final class VeliraPayClient
     }
 
     /**
+     * Leave the API key out of var_dump(), print_r() and dd().
+     *
+     * @return array<mixed>
+     */
+    public function __debugInfo(): array
+    {
+        $shown = get_object_vars($this);
+        $shown['apiKey'] = '[redacted]';
+
+        return $shown;
+    }
+
+    /**
      * Get the account endpoints.
      */
     public function account(): AccountService

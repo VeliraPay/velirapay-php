@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace VeliraPay\Enums;
 
 /**
- * The plans an account can be on: free, which keeps a fee of every payment, or Pro, which keeps none.
+ * The plans an account can be on: free, or Pro, which keeps a lower fee of every payment: see feePercent on the account.
  */
 enum PlanName: string
 {

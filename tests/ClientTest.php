@@ -29,6 +29,17 @@ final class ClientTest extends TestCase
         $this->assertFalse($request->hasHeader('Idempotency-Key'));
     }
 
+    public function test_dumping_the_client_or_a_service_does_not_show_the_api_key(): void
+    {
+        $client = $this->client('vp_live_dumpedsecret');
+
+        foreach ([$client, $client->charges] as $dumped) {
+            $this->assertStringNotContainsString('dumpedsecret', print_r($dumped, true));
+        }
+
+        $this->assertStringContainsString('[redacted]', print_r($client, true));
+    }
+
     public function test_the_version_is_the_newest_release_in_the_changelog(): void
     {
         preg_match('/^## (\d+\.\d+\.\d+) - \d{4}-\d{2}-\d{2}\s*$/m', (string) file_get_contents(__DIR__.'/../CHANGELOG.md'), $matches);

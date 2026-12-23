@@ -728,7 +728,7 @@ $page->mode;               // "live" or "test" for the lists that say, the coins
 
 The two lists that are plain arrays carry meta too, which the last response holds: `$velirapay->lastResponse()?->meta()['mode']` after `payouts->summary()`, and `['api_payout_address_changes']` after `payoutAddresses->list()`, whether an owner lets API keys change payout addresses.
 
-`iterator()` walks every page for you, fetching each one as it is reached:
+`iterator()` walks every page for you, fetching each one as it is reached. When objects leave the list meanwhile, as when you archive the active payment links it gives you, those after them move onto a page already read and are passed over, so collect the list with `iterator_to_array()` before changing what it filters by:
 
 ```php
 foreach ($velirapay->charges->iterator(['status' => 'paid']) as $charge) {

@@ -65,6 +65,19 @@ final class HttpTransport
     }
 
     /**
+     * Leave the API key out of var_dump(), print_r() and dd().
+     *
+     * @return array<mixed>
+     */
+    public function __debugInfo(): array
+    {
+        $shown = get_object_vars($this);
+        $shown['apiKey'] = '[redacted]';
+
+        return $shown;
+    }
+
+    /**
      * Send a request and return the successful response.
      *
      * @param  array<string, mixed>  $query

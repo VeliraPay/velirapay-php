@@ -85,6 +85,9 @@ final class Page implements Countable, IteratorAggregate
     /**
      * Iterate over the objects on this page and every page after it, fetching each as it is reached.
      *
+     * Objects that leave the list meanwhile, such as links archived while walking the active ones, move those after them
+     * onto a page already read, which are then passed over: collect the list with iterator_to_array() before changing what it filters by.
+     *
      * @return Generator<int, TResource>
      */
     public function autoPagingIterator(): Generator
