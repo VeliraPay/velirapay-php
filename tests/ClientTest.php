@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace VeliraPay\Tests;
 
 use GuzzleHttp\Psr7\HttpFactory;
+use GuzzleHttp\Psr7\Response;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Psr\Http\Client\ClientInterface;
+use Psr\Http\Message\RequestInterface;
+use Psr\Http\Message\ResponseInterface;
 use VeliraPay\Enums\ChargeStatus;
 use VeliraPay\Enums\Mode;
 use VeliraPay\Exceptions\InvalidArgumentException;
@@ -29,11 +33,18 @@ final class ClientTest extends TestCase
         $this->assertFalse($request->hasHeader('Idempotency-Key'));
     }
 
-    public function test_dumping_the_client_or_a_service_does_not_show_the_api_key(): void
+    public function test_dumping_the_client_a_service_or_a_page_does_not_show_the_api_key(): void
     {
-        $client = $this->client('vp_live_dumpedsecret');
+        // Unlike the client the other tests use, this one keeps none of the requests it is given, whose headers hold the key.
+        $client = new VeliraPayClient('vp_live_dumpedsecret', new class implements ClientInterface
+        {
+            public function sendRequest(RequestInterface $request): ResponseInterface
+            {
+                return new Response(200, ['Content-Type' => 'application/json'], '{"data":[],"meta":{"current_page":1,"last_page":2}}');
+            }
+        });
 
-        foreach ([$client, $client->charges] as $dumped) {
+        foreach ([$client, $client->charges, $client->charges->list()] as $dumped) {
             $this->assertStringNotContainsString('dumpedsecret', print_r($dumped, true));
         }
 
