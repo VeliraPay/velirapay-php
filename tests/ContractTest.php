@@ -74,6 +74,14 @@ final class ContractTest extends TestCase
         $this->assertSame([], $unread, "{$name}.json has fields no typed property reads.");
     }
 
+    #[DataProvider('corpus')]
+    public function test_every_model_reads_back_the_same_once_serialized(string $name): void
+    {
+        $model = self::read($name, self::fixture('contract/'.$name));
+
+        $this->assertEquals($model, unserialize(serialize($model)));
+    }
+
     /**
      * Read a corpus file through the model a client of the library gets it as.
      *

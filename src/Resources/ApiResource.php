@@ -9,6 +9,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Exception;
 use JsonSerializable;
+use ReflectionClass;
 
 /**
  * An object returned by the API, keeping every attribute it was sent with.
@@ -28,6 +29,32 @@ abstract class ApiResource implements JsonSerializable
     public function __construct(private readonly array $attributes)
     {
         //
+    }
+
+    /**
+     * Create a resource from its API attributes.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    abstract public static function fromArray(array $data): self;
+
+    /**
+     * Restore a serialized resource, reading any property it was serialized without, as by a version of this library that
+     * did not have it, from the attributes it keeps.
+     *
+     * @param  array<mixed>  $data
+     */
+    public function __unserialize(array $data): void
+    {
+        $attributes = $data["\0".self::class."\0attributes"] ?? null;
+        $this->attributes = is_array($attributes) ? self::keyed($attributes) : [];
+        $read = null;
+
+        // Reflection may initialize a readonly property from outside the class that declares it.
+        foreach ((new ReflectionClass(static::class))->getProperties() as $property) {
+            $name = $property->getName();
+            $property->setValue($this, array_key_exists($name, $data) ? $data[$name] : $property->getValue($read ??= static::fromArray($this->attributes)));
+        }
     }
 
     /**

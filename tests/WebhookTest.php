@@ -10,7 +10,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use VeliraPay\Enums\EventType;
 use VeliraPay\Exceptions\InvalidArgumentException;
 use VeliraPay\Exceptions\SignatureVerificationException;
+use VeliraPay\Resources\ApiResource;
+use VeliraPay\Resources\Charge;
 use VeliraPay\Webhooks\Webhook;
+use VeliraPay\Webhooks\WebhookEvent;
 
 final class WebhookTest extends TestCase
 {
@@ -245,6 +248,36 @@ final class WebhookTest extends TestCase
         $this->assertNull($invoice->successMessage);
     }
 
+    /**
+     * A queued job or a cache can hold an event serialized before the library had some of its properties, at any depth.
+     */
+    public function test_an_event_serialized_without_some_properties_reads_them_from_what_was_delivered(): void
+    {
+        $event = WebhookEvent::fromPayload(self::payload('contract/webhook_payout_sent'));
+        $charge = $event->charge;
+        $this->assertNotNull($charge);
+        $this->assertNotNull($event->payout);
+        $customer = self::serializedWithout($charge->customer, ['ipNetwork']);
+        $older = str_replace(serialize($charge->customer), $customer, self::serializedWithout($charge, ['processingFeePaidBy', 'processingTerms', 'acceptedAt']));
+        $serialized = str_replace(serialize($charge), $older, self::serializedWithout($event, ['payout']));
+        $this->assertStringNotContainsString('processingFeePaidBy', $serialized);
+        $this->assertStringNotContainsString('ipNetwork', $serialized);
+
+        $this->assertEquals($event, unserialize($serialized));
+    }
+
+    public function test_a_resource_serialized_without_its_attributes_keeps_the_properties_it_has(): void
+    {
+        $charge = Charge::fromArray(['id' => 'k3v9x2m7q8wz', 'status' => 'paid', 'processing_fee_paid_by' => 'customer']);
+
+        $read = unserialize(self::serializedWithout($charge, ["\0".ApiResource::class."\0attributes", 'processingFeePaidBy']));
+
+        $this->assertInstanceOf(Charge::class, $read);
+        $this->assertSame('k3v9x2m7q8wz', $read->id);
+        $this->assertSame('merchant', $read->processingFeePaidBy);
+        $this->assertSame([], $read->toArray());
+    }
+
     public function test_signatures_made_by_velirapay_are_accepted(): void
     {
         $payload = '{"id":"5f0c6f5e-8d1b-4a53-9a57-3c2b1d0e9f87","event_id":"9b1f7a3e-2c4d-4e8f-a6b0-1d2c3e4f5a6b","event":"charge.paid","mode":"live","created_at":"2026-09-20T10:05:42.000000Z","data":{"charge":{"code":"k3v9x2m7q8wz","status":"paid"}}}';
@@ -416,6 +449,18 @@ final class WebhookTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
 
         Webhook::constructEvent('["charge.paid"]', Webhook::signatureHeader('["charge.paid"]', self::SECRET), self::SECRET);
+    }
+
+    /**
+     * Serialize a resource as a version of the library without some of its properties would.
+     *
+     * @param  list<string>  $properties
+     */
+    private static function serializedWithout(ApiResource $resource, array $properties): string
+    {
+        $kept = array_diff_key((array) $resource, array_flip($properties));
+
+        return sprintf('O:%d:"%s":', strlen($resource::class), $resource::class).substr(serialize($kept), 2);
     }
 
     /**

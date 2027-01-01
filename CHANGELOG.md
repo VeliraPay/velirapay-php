@@ -5,6 +5,7 @@ All notable changes to this library are documented here. It follows [Semantic Ve
 ## Unreleased
 
 - An id that holds a slash is refused before anything is sent. The API reads an escaped slash as a plain one, so `charges->cancel('{charge}/refund-requests/{id}')` canceled the charge's refund request instead of a charge.
+- An object serialized by an older version of this library, as a webhook event waiting in a queue or a charge in a cache is, can be read after an upgrade: the properties added since are read from the attributes it keeps, where reading one threw an `Error`.
 - The README and doc comments say that rotating a webhook secret again after a lost answer is safe: the secret your receiver holds keeps signing until its own day is over, counted from the lost rotation. The README said it stopped at once.
 - The README and doc comments say that taking an admin's role away, or removing an admin, gives the account's webhook endpoints a new signing secret, in live and test mode, the old one signing for a day: give each receiver its new secret within that day.
 
