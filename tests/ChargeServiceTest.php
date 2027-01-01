@@ -396,9 +396,9 @@ final class ChargeServiceTest extends TestCase
     {
         $this->http->json(['data' => self::fixture('legacy_charge')]);
 
-        $this->client()->charges->retrieve('../account');
+        $this->client()->charges->retrieve('k3v 9x?#\\');
 
-        $this->assertSame('/v1/charges/..%2Faccount', $this->http->lastRequest()->getUri()->getPath());
+        $this->assertSame('/v1/charges/k3v%209x%3F%23%5C', $this->http->lastRequest()->getUri()->getPath());
     }
 
     /**
@@ -412,6 +412,23 @@ final class ChargeServiceTest extends TestCase
                 $this->fail("The id {$id} was sent.");
             } catch (InvalidArgumentException $exception) {
                 $this->assertStringContainsString('cannot be "'.$id.'"', $exception->getMessage());
+            }
+        }
+
+        $this->assertSame([], $this->http->requests);
+    }
+
+    /**
+     * The API reads an escaped slash as a plain one, which would turn canceling a charge into canceling its refund request.
+     */
+    public function test_an_id_holding_a_slash_is_refused_before_a_request_is_sent(): void
+    {
+        foreach (['k3v9x2m7q8wz/refund-requests/r8k2m4q7xw3e', '../account', 'k3v9x2m7q8wz/'] as $id) {
+            try {
+                $this->client()->charges->cancel($id);
+                $this->fail("The id {$id} was sent.");
+            } catch (InvalidArgumentException $exception) {
+                $this->assertSame('The id in /v1/charges/{id}/cancel cannot be "'.$id.'".', $exception->getMessage());
             }
         }
 

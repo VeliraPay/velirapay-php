@@ -120,7 +120,7 @@ final class WebhookEndpointService extends Service
 
     /**
      * Replace the endpoint's signing secret. The answer carries the new one, shown this once; the old one keeps signing for a day, until previousSecretExpiresAt.
-     * A ConflictException whose wasReplayed() is true means the secret was replaced, by this request retried after its answer was lost or by an earlier one with the same idempotency key, but the new one is gone: rotate it again, with a new idempotency key.
+     * A ConflictException whose wasReplayed() is true means the secret was replaced, by this request retried after its answer was lost or by an earlier one with the same idempotency key, but the new one is gone: rotate it again, with a new idempotency key. The secret your receiver holds keeps signing until its own day is over, counted from the lost rotation, so give the receiver the new one within that time.
      *
      * @throws ApiException
      * @throws ConnectionException

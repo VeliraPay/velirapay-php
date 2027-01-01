@@ -244,8 +244,8 @@ abstract class Service
                 throw new InvalidArgumentException('The id in '.str_replace('%s', '{id}', $format).' cannot be empty.');
             }
 
-            // HTTP clients read these as steps along the path, which would send the request to another endpoint.
-            if ($id === '.' || $id === '..') {
+            // HTTP clients read "." and ".." as steps along the path, and the API an escaped slash as a plain one: either would reach another endpoint.
+            if ($id === '.' || $id === '..' || str_contains($id, '/')) {
                 throw new InvalidArgumentException('The id in '.str_replace('%s', '{id}', $format).' cannot be "'.$id.'".');
             }
         }

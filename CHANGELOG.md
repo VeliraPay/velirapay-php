@@ -2,6 +2,12 @@
 
 All notable changes to this library are documented here. It follows [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- An id that holds a slash is refused before anything is sent. The API reads an escaped slash as a plain one, so `charges->cancel('{charge}/refund-requests/{id}')` canceled the charge's refund request instead of a charge.
+- The README and doc comments say that rotating a webhook secret again after a lost answer is safe: the secret your receiver holds keeps signing until its own day is over, counted from the lost rotation. The README said it stopped at once.
+- The README and doc comments say that taking an admin's role away, or removing an admin, gives the account's webhook endpoints a new signing secret, in live and test mode, the old one signing for a day: give each receiver its new secret within that day.
+
 ## 0.6.25 - 2026-12-23
 
 - An id of `.` or `..` is refused before anything is sent. HTTP clients read it as a step along the path, so `charges->cancelRefund($charge, '..')` canceled the charge instead of its refund request.
