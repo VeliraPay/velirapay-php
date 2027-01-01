@@ -2,7 +2,7 @@
 
 All notable changes to this library are documented here. It follows [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 0.6.26 - 2027-01-01
 
 - An id that holds a slash is refused before anything is sent. The API reads an escaped slash as a plain one, so `charges->cancel('{charge}/refund-requests/{id}')` canceled the charge's refund request instead of a charge.
 - An object serialized by an older version of this library, as a webhook event waiting in a queue or a charge in a cache is, can be read after an upgrade: the properties added since are read from the attributes it keeps, where reading one threw an `Error`.
